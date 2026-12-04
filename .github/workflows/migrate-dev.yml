@@ -1,0 +1,59 @@
+name: Migrate dev database
+
+# Applica le migrazioni Prisma al database Supabase di SVILUPPO.
+# Gira solo su develop: la produzione non viene mai toccata da qui.
+#
+# Secret richiesto (Settings → Environments → development → Secrets):
+#   DEV_DIRECT_URL = connection string "Session pooler" del progetto Supabase dev
+#                    (porta 5432, IPv4: GitHub Actions non supporta IPv6)
+on:
+  push:
+    branches: [develop]
+    paths:
+      - "prisma/**"
+      - ".github/workflows/migrate-dev.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: migrate-dev
+  cancel-in-progress: false
+
+jobs:
+  migrate:
+    runs-on: ubuntu-latest
+    environment: development
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Dipendenze
+        run: npm ci
+
+      - name: Verifica secret
+        env:
+          DIRECT_URL: ${{ secrets.DEV_DIRECT_URL }}
+        run: |
+          if [ -z "$DIRECT_URL" ]; then
+            echo "::error::Manca DEV_DIRECT_URL nell'environment 'development'. Vedi docs/AMBIENTI.md."
+            exit 1
+          fi
+
+      - name: Applica le migrazioni al database dev
+        env:
+          DATABASE_URL: ${{ secrets.DEV_DIRECT_URL }}
+          DIRECT_URL: ${{ secrets.DEV_DIRECT_URL }}
+        run: npx prisma migrate deploy
+
+      - name: Stato migrazioni
+        env:
+          DATABASE_URL: ${{ secrets.DEV_DIRECT_URL }}
+          DIRECT_URL: ${{ secrets.DEV_DIRECT_URL }}
+        run: npx prisma migrate status
