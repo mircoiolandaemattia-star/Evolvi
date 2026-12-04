@@ -12,6 +12,10 @@ npx expo start          # QR per Expo Go / emulatore
 npx expo start --web    # versione web nel browser
 ```
 
+> **Sviluppo:** lavora sempre sul branch `develop`, mai direttamente su `main`.
+> `develop` deploya l'ambiente dev (Render `evolvi-api-dev` + Vercel
+> `evolvi-dev`), `main` è la produzione. Vedi [docs/AMBIENTI.md](docs/AMBIENTI.md).
+
 ## Design nativo per piattaforma
 
 L'interfaccia segue il linguaggio di sistema dove possibile: su iOS la tab bar è nativa (Liquid Glass), su Android/Web è la stessa barra JS classica (le icone native Material di NativeTabs su Android non funzionano — vedi nota sotto).
