@@ -66,6 +66,7 @@ example
 
 # Password DB locali (non versionare mai)
 .dbpasswd.txt
+.dbpasswd_preview.txt
 skills-lock.json
 .agents/
 __pycache__/
