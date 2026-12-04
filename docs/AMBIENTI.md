@@ -6,7 +6,7 @@ sono branch Git, servizi Render, progetti Vercel e database Supabase diversi.
 | Componente | Produzione | Sviluppo |
 | --- | --- | --- |
 | Codice | `main` | `develop` |
-| Database + Auth + Storage | Supabase `akmqoezpeeichwiukuwi` | progetto Supabase `evolvi-dev` (da creare) |
+| Database + Auth + Storage | Supabase `akmqoezpeeichwiukuwi` | Supabase `thshgvwujwxgmlngqfdr` (`evolvi-dev`) |
 | API | Render `evolvi-api` → `https://evolvi.onrender.com` | Render `evolvi-dev` → `https://evolvi-dev.onrender.com` |
 | PWA | Vercel `evolvi` → `https://evolvi.vercel.app` | Vercel `evolvi-dev` → `https://evolvi-dev.vercel.app` |
 | Migrazioni DB | workflow manuale con approvazione | automatiche su push `develop` |
@@ -22,10 +22,11 @@ Già fatto nel repo / cloud:
 - [x] Workflow `migrate-dev.yml`: migrazioni automatiche sul DB dev.
 - [x] Workflow `migrate-production.yml`: migrazioni produzione solo manuali + approvazione.
 - [x] Build Android/iOS con scelta `development`/`production` (default development).
-- [ ] Progetto Supabase `evolvi-dev` (passaggio 1).
-- [ ] Secret GitHub degli environment `development` e `Production` (passaggio 2).
-- [ ] Servizio Render `evolvi-dev` (passaggio 3).
-- [ ] Variabili Vercel `evolvi-dev` (passaggio 4).
+- [x] Progetto Supabase `evolvi-dev` creato (`thshgvwujwxgmlngqfdr`, eu-west-1).
+- [x] Secret GitHub degli environment `development` e `Production` (passaggio 2).
+- [x] Servizio Render `evolvi-dev` attivo, `/health` → `200 OK`.
+- [x] Variabili Vercel `evolvi-dev` + deploy PWA su `https://evolvi-dev.vercel.app`.
+- [ ] `Confirm email` OFF nel progetto Supabase dev (passaggio 1, punto 7).
 - [ ] Protezione del branch `main` (passaggio 5, consigliato).
 
 Protezioni già attive:
@@ -241,6 +242,19 @@ git add prisma/migrations && git commit -m "feat(db): ..." && git push
 ```
 
 Il workflow `migrate-dev` applica la migrazione al DB dev.
+
+### Smoke test dell'ambiente dev
+
+```bash
+curl -sS https://evolvi-dev.onrender.com/health            # → OK
+curl -sS -o /dev/null -w '%{http_code}\n' \
+  "https://evolvi-dev.onrender.com/api/users/me"           # → 401 (auth richiesta)
+curl -sS -o /dev/null -w '%{http_code}\n' \
+  https://evolvi-dev.vercel.app                            # → 200
+```
+
+Poi accedi alla PWA `https://evolvi-dev.vercel.app` con un utente di test:
+richiede `Confirm email` OFF nel progetto Supabase dev.
 
 ---
 
