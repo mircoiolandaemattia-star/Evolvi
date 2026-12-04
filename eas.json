@@ -8,13 +8,13 @@
       "developmentClient": true,
       "distribution": "internal",
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://evolvi-api-dev.onrender.com/api"
+        "EXPO_PUBLIC_API_URL": "https://evolvi-dev.onrender.com/api"
       }
     },
     "preview": {
       "distribution": "internal",
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://evolvi-api-dev.onrender.com/api"
+        "EXPO_PUBLIC_API_URL": "https://evolvi-dev.onrender.com/api"
       },
       "android": {
         "buildType": "apk"

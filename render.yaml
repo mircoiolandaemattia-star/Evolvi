@@ -5,7 +5,7 @@
 #
 # Due servizi, due ambienti:
 #   - evolvi-api     → branch main    → produzione
-#   - evolvi-api-dev → branch develop → sviluppo (piano free)
+#   - evolvi-dev → branch develop → sviluppo (piano free)
 # Ogni servizio ha il suo database Supabase: non condividono né dati né secret.
 services:
   # ---------------------------------------------------------------------------
@@ -45,7 +45,7 @@ services:
   # Piano free: si addormenta dopo inattività (prima richiesta ~60 s).
   # ---------------------------------------------------------------------------
   - type: web
-    name: evolvi-api-dev
+    name: evolvi-dev
     runtime: node
     plan: free
     region: frankfurt
