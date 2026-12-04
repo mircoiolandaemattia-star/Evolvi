@@ -263,10 +263,10 @@ il resto dell'app continua a funzionare.
 
 Poiché il free tier di Google dà spesso `503 "high demand"`, ritira i modelli
 vecchi (`404`) e applica la quota **per modello** (`429`, es. 20 richieste/giorno
-su `gemini-3.8-flash`), il wrapper prova una **catena di modelli**: su `503`
+su `gemini-3.5-flash-lite`), il wrapper prova una **catena di modelli**: su `503`
 ritenta lo stesso modello (`GEMINI_503_RETRIES`, default 1, con attesa
 `GEMINI_RETRY_DELAY_MS` crescente), su `404`, `429` o 503 esauriti passa al
-fallback (`GEMINI_FALLBACK_MODELS`, default `gemini-3.5-flash-lite`, vuoto =
+fallback (`GEMINI_FALLBACK_MODELS`, default `gemini-3.8-flash`, vuoto =
 nessun fallback), che ha un budget proprio. Tutti i tentativi stanno dentro
 un unico budget `GEMINI_TIMEOUT_MS` (default 90s). `400`, timeout e errori di
 rete non cambiano modello: non dipendono dal singolo modello e ritentare
