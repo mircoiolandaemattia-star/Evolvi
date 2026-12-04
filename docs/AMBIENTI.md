@@ -128,6 +128,7 @@ Dashboard Render → **New → Web Service**:
 
 - Repository: `mircoiolandaemattia-star/Evolvi`
 - Branch: `develop`
+- Root Directory: **lascia vuoto** (il progetto è nella radice del repo; non è un monorepo)
 - Name: `evolvi-api-dev`
 - Region: Frankfurt
 - Runtime: Node
