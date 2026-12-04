@@ -283,6 +283,7 @@ accettata solo se lanciata dal branch `main`.
 | `500` intermittenti sull'API dev | `DATABASE_URL` senza `?pgbouncer=true` o porta diversa da 6543 |
 | CORS error nel browser | `ALLOWED_ORIGIN` non contiene esattamente `https://evolvi-dev.vercel.app` (niente slash finale) |
 | Build Vercel con `API_BASE=""` | manca `EXPO_PUBLIC_API_URL` nelle env del progetto `evolvi-dev` |
+| Vercel salta la build con "Ambiente dev non ancora configurato" | mancano `EXPO_PUBLIC_SUPABASE_URL` / `EXPO_PUBLIC_SUPABASE_ANON_KEY`: aggiungile e rilancia il deploy |
 | Migrazione GitHub fallisce con timeout IPv6 | usare la session pooler porta 5432, non `db.<ref>.supabase.co` |
 | Prima richiesta lenta (~60 s) | Render free si è addormentato: è atteso |
 | DB dev non risponde | progetto Supabase free in pausa: riattivalo dal dashboard |
