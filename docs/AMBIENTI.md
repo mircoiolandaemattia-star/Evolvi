@@ -213,7 +213,8 @@ SQL; il push su `develop` la rende riproducibile per CI e per gli altri.
 
 ## 7. Applicare una migrazione in produzione
 
-La produzione non si migra mai da un push. Procedura:
+La produzione non si migra mai da un push. Il workflow rifiuta anche branch
+diversi da `main`. Procedura:
 
 1. La migrazione è già stata provata su `develop` e unita in `main` (o la PR è
    pronta).
@@ -269,7 +270,8 @@ EXPO_PUBLIC_API_URL="https://evolvi-api-dev.onrender.com/api" npx expo start
 ```
 
 Oppure usa le build GitHub Actions scegliendo `development`: usano i secret
-`DEV_EXPO_PUBLIC_*` e non toccano la produzione.
+`DEV_EXPO_PUBLIC_*` e non toccano la produzione. La scelta `production` è
+accettata solo se lanciata dal branch `main`.
 
 ---
 

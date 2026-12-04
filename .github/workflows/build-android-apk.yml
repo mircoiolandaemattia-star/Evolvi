@@ -44,6 +44,12 @@ jobs:
             fi
           done
 
+      - name: Produzione solo da main
+        if: github.event.inputs.ambiente == 'production' && github.ref != 'refs/heads/main'
+        run: |
+          echo "::error::Una build di produzione si lancia solo dal branch main."
+          exit 1
+
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
