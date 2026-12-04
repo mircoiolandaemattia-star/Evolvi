@@ -50,6 +50,9 @@ Già fatto nel repo / cloud:
 6. Da **Authentication → URL Configuration** imposta:
    - **Site URL** → `https://evolvi-dev.vercel.app/email-verified`
    - **Redirect URLs** → `https://evolvi-dev.vercel.app/**`
+7. Da **Authentication → Providers → Email** disattiva **Confirm email** in
+   dev: le registrazioni di test entrano subito, senza SMTP configurato. In
+   produzione resta attivo.
 
 Il progetto dev parte **senza dati e senza utenti**: è isolato, non contiene
 dati di produzione. Per i test E2E serve `Confirm email` OFF in dev (in
@@ -208,6 +211,19 @@ git push origin develop
 
 `prisma migrate dev` applica subito la migrazione al DB dev e genera il file
 SQL; il push su `develop` la rende riproducibile per CI e per gli altri.
+
+Se il DB Supabase non permette a Prisma di creare il database shadow, genera
+solo l'SQL (sempre leggendo il DB cloud, nessun database locale):
+
+```bash
+npx prisma migrate diff \
+  --from-url "$DATABASE_URL" \
+  --to-schema-datamodel prisma/schema.prisma \
+  --script > prisma/migrations/<timestamp>_nome_migrazione/migration.sql
+git add prisma/migrations && git commit -m "feat(db): ..." && git push
+```
+
+Il workflow `migrate-dev` applica la migrazione al DB dev.
 
 ---
 
