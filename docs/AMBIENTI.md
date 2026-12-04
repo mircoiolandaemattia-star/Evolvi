@@ -76,6 +76,10 @@ produzione va lasciato ON).
 
 GitHub → **Settings → Environments**:
 
+> Vercel crea automaticamente gli environment `Production` e `Preview` (iniziali
+> maiuscole): **non** sono quelli usati dai workflow. Qui servono `development`
+> e `production`, in minuscolo.
+
 ### Environment `development`
 
 Crea l'environment e aggiungi questi secret:
