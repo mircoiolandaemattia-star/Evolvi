@@ -1,0 +1,39 @@
+name: CI
+
+# Check veloci su ogni PR: niente deploy, solo errori bloccanti prima del merge.
+on:
+  pull_request:
+    branches: [main, develop]
+  push:
+    branches: [develop]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Dipendenze
+        run: npm ci
+
+      - name: Prisma generate
+        run: npx prisma generate
+
+      - name: Type check backend
+        run: npx tsc -p tsconfig.server.json --noEmit
+
+      - name: Lint
+        run: npm run lint

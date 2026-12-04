@@ -2,7 +2,15 @@
 # Crea il servizio con: Render Dashboard → New → Blueprint → collega il repo.
 # Le env con `sync: false` vanno inserite nel dashboard dopo la creazione
 # (sono segreti: non devono stare nel repo).
+#
+# Due servizi, due ambienti:
+#   - evolvi-api     → branch main    → produzione
+#   - evolvi-api-dev → branch develop → sviluppo (piano free)
+# Ogni servizio ha il suo database Supabase: non condividono né dati né secret.
 services:
+  # ---------------------------------------------------------------------------
+  # PRODUZIONE — non toccare: serve https://evolvi.onrender.com
+  # ---------------------------------------------------------------------------
   - type: web
     name: evolvi-api
     runtime: node
@@ -31,3 +39,38 @@ services:
         sync: false
       # Segreti futuri (aggiungere qui con sync: false quando servono):
       #   RESEND_API_KEY  — email transazionali
+
+  # ---------------------------------------------------------------------------
+  # SVILUPPO — isolato dalla produzione, deploya solo dal branch develop.
+  # Piano free: si addormenta dopo inattività (prima richiesta ~60 s).
+  # ---------------------------------------------------------------------------
+  - type: web
+    name: evolvi-api-dev
+    runtime: node
+    plan: free
+    region: frankfurt
+    branch: develop
+    autoDeploy: true
+    buildCommand: npm install && npx prisma generate && tsc -p tsconfig.server.json
+    startCommand: node dist-server/server/index.js
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: "26"
+      # Postgres del progetto Supabase DEV (NON quello di produzione):
+      # pooler transazione, porta 6543, ?pgbouncer=true
+      - key: DATABASE_URL
+        sync: false
+      # JWT secret HS256 del progetto Supabase DEV
+      - key: SUPABASE_JWT_SECRET
+        sync: false
+      # JWKS del progetto Supabase DEV:
+      # https://<DEV_PROJECT_REF>.supabase.co/auth/v1/.well-known/jwks.json
+      - key: SUPABASE_JWKS_URL
+        sync: false
+      # PWA di sviluppo + dev server Expo locale (se serve)
+      - key: ALLOWED_ORIGIN
+        value: https://evolvi-dev.vercel.app,http://localhost:8081
+      # Opzionale: senza chiave le route /api/ai/* rispondono 503, il resto funziona
+      - key: GEMINI_API_KEY
+        sync: false

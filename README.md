@@ -398,6 +398,24 @@ Senza `PORT` il server usa 3000; se mancano `DATABASE_URL`,
 esce con codice 1 ed elenca le variabili mancanti, così un deploy mal
 configurato fallisce subito invece di dare errori a runtime.
 
+## Ambienti (cloud)
+
+Due ambienti separati: **produzione** (`main`) e **sviluppo** (`develop`).
+Lo sviluppo ha servizi e database propri: non può scrivere in produzione.
+Procedura completa in [docs/AMBIENTI.md](docs/AMBIENTI.md).
+
+| Componente | Produzione (`main`) | Sviluppo (`develop`) |
+| --- | --- | --- |
+| Postgres + Auth | Supabase `akmqoezpeeichwiukuwi` | progetto Supabase `evolvi-dev` |
+| Backend API | Render `https://evolvi.onrender.com` | Render `https://evolvi-api-dev.onrender.com` |
+| PWA | Vercel `https://evolvi.vercel.app` | Vercel `https://evolvi-dev.vercel.app` |
+| Migrazioni | workflow manuale + approvazione | automatiche su push `develop` |
+
+Flusso: `develop` → PR → CI → merge in `main` → deploy produzione. Nessuna
+modifica arriva in produzione senza PR. La configurazione locale (Supabase CLI
++ server su `:3000`) resta disponibile ma non è più necessaria: si può lavorare
+interamente contro l'ambiente cloud dev.
+
 ## Produzione (cloud)
 
 Mappa dei servizi:
@@ -413,18 +431,21 @@ mescola con la configurazione cloud.
 
 ### Schema sul database cloud
 
-Le migrazioni Prisma si applicano dalla macchina di sviluppo sulla
-connessione **diretta** (porta 5432, IPv6-only sul piano Free — il pooler
-6543 non va usato per le migrazioni):
+Le migrazioni di **produzione** non si lanciano più dalla macchina di sviluppo:
+usa il workflow GitHub **Actions → Migrate production database**, che richiede
+la conferma `MIGRATE` e l'approvazione dell'environment `production`.
+Le migrazioni di **sviluppo** partono da sole su push `develop` (workflow
+`migrate-dev.yml`).
 
-```bash
-DIRECT_URL="<connessione diretta cloud>" DATABASE_URL="<stessa stringa>" \
-  npx prisma migrate deploy
-npx prisma migrate status    # Database schema is up to date!
-```
+In entrambi i casi serve la connection string **session pooler** di Supabase
+(porta 5432): GitHub Actions non supporta IPv6, quindi la connessione diretta
+`db.<ref>.supabase.co` non funziona da CI. Il pooler 6543 non va usato per le
+migrazioni.
 
-I valori cloud (direct/pooler, anon key, JWT secret, JWKS) stanno in
-`.env.cloud.local` (git-ignored); `.env` resta la configurazione locale CLI.
+I valori cloud (pooler, anon key, JWT secret, JWKS) stanno nei secret GitHub e
+nei dashboard Render/Vercel; in locale, se serve, in file git-ignored
+(`.env.cloud.local` per la produzione, `.env.development` per il dev).
+Procedura completa: [docs/AMBIENTI.md](docs/AMBIENTI.md).
 
 ### Render
 

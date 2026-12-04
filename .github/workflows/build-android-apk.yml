@@ -2,6 +2,15 @@ name: Build Android APK
 
 on:
   workflow_dispatch:
+    inputs:
+      ambiente:
+        description: 'Ambiente di destinazione'
+        required: true
+        default: development
+        type: choice
+        options:
+          - development
+          - production
 
 permissions:
   contents: read
@@ -10,15 +19,30 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 40
+    # L'ambiente seleziona anche i secret: development → DEV_*, production → EXPO_*
+    # (production è protetto da approvazione, quindi una build prod va confermata).
+    environment: ${{ github.event.inputs.ambiente }}
     # Variabili EXPO_PUBLIC_* (valori pubblici, inlinati nel bundle da Metro):
     # .env/.env.production non sono versionati, quindi senza queste la build
     # non ha la config Supabase/API e l'app va in errore all'avvio.
+    # Default = development: una build di prova NON tocca la produzione.
+    # Le due condizioni sono separate: se il secret dell'ambiente scelto manca
+    # il valore resta vuoto (e la build fallisce), non ricade sull'altro ambiente.
     env:
-      EXPO_PUBLIC_API_URL: ${{ secrets.EXPO_PUBLIC_API_URL }}
-      EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.EXPO_PUBLIC_SUPABASE_URL }}
-      EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.EXPO_PUBLIC_SUPABASE_ANON_KEY }}
+      EXPO_PUBLIC_API_URL: ${{ (github.event.inputs.ambiente == 'production' && secrets.EXPO_PUBLIC_API_URL) || (github.event.inputs.ambiente != 'production' && secrets.DEV_EXPO_PUBLIC_API_URL) || '' }}
+      EXPO_PUBLIC_SUPABASE_URL: ${{ (github.event.inputs.ambiente == 'production' && secrets.EXPO_PUBLIC_SUPABASE_URL) || (github.event.inputs.ambiente != 'production' && secrets.DEV_EXPO_PUBLIC_SUPABASE_URL) || '' }}
+      EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ (github.event.inputs.ambiente == 'production' && secrets.EXPO_PUBLIC_SUPABASE_ANON_KEY) || (github.event.inputs.ambiente != 'production' && secrets.DEV_EXPO_PUBLIC_SUPABASE_ANON_KEY) || '' }}
     steps:
       - uses: actions/checkout@v4
+
+      - name: Verifica variabili ambiente
+        run: |
+          for v in EXPO_PUBLIC_API_URL EXPO_PUBLIC_SUPABASE_URL EXPO_PUBLIC_SUPABASE_ANON_KEY; do
+            if [ -z "${!v}" ]; then
+              echo "::error::Manca $v per l'ambiente '${{ github.event.inputs.ambiente }}'. Vedi docs/AMBIENTI.md."
+              exit 1
+            fi
+          done
 
       - uses: actions/setup-node@v4
         with:
@@ -76,6 +100,6 @@ jobs:
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Evolvi-apk
+          name: Evolvi-apk-${{ github.event.inputs.ambiente }}
           path: android/app/build/outputs/apk/release/*.apk
           if-no-files-found: error

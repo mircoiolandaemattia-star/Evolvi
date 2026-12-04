@@ -1,0 +1,71 @@
+name: Migrate production database
+
+# Migrazioni di PRODUZIONE: solo manuale, con conferma esplicita e
+# environment protetto (Settings → Environments → production → Required reviewers).
+# Non parte mai da un push: la produzione si aggiorna solo dopo un'approvazione.
+#
+# Secret richiesto (environment production):
+#   PROD_DIRECT_URL = connection string "Session pooler" del progetto Supabase
+#                     di produzione (porta 5432, IPv4: GitHub Actions non
+#                     supporta IPv6)
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: 'Scrivi MIGRATE per confermare le migrazioni in produzione'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: migrate-production
+  cancel-in-progress: false
+
+jobs:
+  guard:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Conferma esplicita
+        if: github.event.inputs.confirm != 'MIGRATE'
+        run: |
+          echo "::error::Conferma non valida: scrivi MIGRATE per autorizzare le migrazioni in produzione."
+          exit 1
+
+  migrate:
+    needs: guard
+    runs-on: ubuntu-latest
+    environment: production   # qui si configurano i reviewer obbligatori
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Dipendenze
+        run: npm ci
+
+      - name: Verifica secret
+        env:
+          DIRECT_URL: ${{ secrets.PROD_DIRECT_URL }}
+        run: |
+          if [ -z "$DIRECT_URL" ]; then
+            echo "::error::Manca PROD_DIRECT_URL nell'environment 'production'. Vedi docs/AMBIENTI.md."
+            exit 1
+          fi
+
+      - name: Applica le migrazioni in produzione
+        env:
+          DATABASE_URL: ${{ secrets.PROD_DIRECT_URL }}
+          DIRECT_URL: ${{ secrets.PROD_DIRECT_URL }}
+        run: npx prisma migrate deploy
+
+      - name: Stato migrazioni
+        env:
+          DATABASE_URL: ${{ secrets.PROD_DIRECT_URL }}
+          DIRECT_URL: ${{ secrets.PROD_DIRECT_URL }}
+        run: npx prisma migrate status
