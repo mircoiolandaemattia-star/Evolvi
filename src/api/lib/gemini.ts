@@ -23,13 +23,14 @@ import { HttpError } from "../errors";
  *
  * Affidabilità (l'API free tier dà spesso 503 "high demand", Google ritira
  * i modelli vecchi con 404 e la quota è **per modello** — es. "limit: 20,
- * model: gemini-3.8-flash" — quindi un 429 su un modello non vale per gli
+ * model: gemini-3.5-flash-lite" — quindi un 429 su un modello non vale per gli
  * altri):
  * - su **503** si ritenta lo stesso modello `GEMINI_503_RETRIES` volte
  *   (default 1) con attesa `GEMINI_RETRY_DELAY_MS` crescente;
  * - su **404**, **429** o 503 esauriti i tentativi si passa al modello
  *   successivo della catena `GEMINI_MODEL` + `GEMINI_FALLBACK_MODELS`
- *   (default `gemini-3.5-flash-lite`; vuoto = nessun fallback);
+ *   (default primario `gemini-3.5-flash-lite`, fallback `gemini-3.8-flash`;
+ *   fallback vuoto = nessun fallback);
  * - gli altri status (400/401/403/500) e i timeout/rete **non**
  *   cambiano modello: sono errori che riguardano la richiesta o la chiave,
  *   non il singolo modello, e ritentare aumenterebbe solo la latenza.
@@ -44,8 +45,13 @@ import { HttpError } from "../errors";
  */
 // I nuovi progetti possono usare solo i modelli recenti (Google ha ritirato
 // gemini-2.5-flash con 404 "no longer available to new users").
-const DEFAULT_MODEL = "gemini-3.8-flash";
-const DEFAULT_FALLBACK_MODELS = "gemini-3.5-flash-lite";
+// Primario: `gemini-3.5-flash-lite`. Su un progetto reale `gemini-3.8-flash`
+// andava in timeout a 90 s anche su foto da pochi KB; il lite risponde in
+// pochi secondi e basta per stima dei pasti e lettura documenti.
+// `gemini-3.8-flash` resta come fallback per 404/429/503 (modello ritirato o
+// quota esaurita), non per i timeout.
+const DEFAULT_MODEL = "gemini-3.5-flash-lite";
+const DEFAULT_FALLBACK_MODELS = "gemini-3.8-flash";
 // 45 s bastavano ai modelli "senza thinking"; con le immagini il turno
 // completo (upload inline + generazione) può superare i 60 s anche quando
 // va tutto bene. Il client AI aspetta 150 s, quindi c'è margine.
