@@ -42,7 +42,7 @@ jobs:
   migrate:
     needs: guard
     runs-on: ubuntu-latest
-    environment: production   # qui si configurano i reviewer obbligatori
+    environment: Production   # qui si configurano i reviewer obbligatori
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
