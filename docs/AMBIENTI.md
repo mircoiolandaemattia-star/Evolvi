@@ -7,7 +7,7 @@ sono branch Git, servizi Render, progetti Vercel e database Supabase diversi.
 | --- | --- | --- |
 | Codice | `main` | `develop` |
 | Database + Auth + Storage | Supabase `akmqoezpeeichwiukuwi` | progetto Supabase `evolvi-dev` (da creare) |
-| API | Render `evolvi-api` → `https://evolvi.onrender.com` | Render `evolvi-api-dev` → `https://evolvi-api-dev.onrender.com` |
+| API | Render `evolvi-api` → `https://evolvi.onrender.com` | Render `evolvi-dev` → `https://evolvi-dev.onrender.com` |
 | PWA | Vercel `evolvi` → `https://evolvi.vercel.app` | Vercel `evolvi-dev` → `https://evolvi-dev.vercel.app` |
 | Migrazioni DB | workflow manuale con approvazione | automatiche su push `develop` |
 
@@ -17,14 +17,14 @@ Già fatto nel repo / cloud:
 
 - [x] Branch Git `develop` creato e pubblicato su GitHub.
 - [x] Progetto Vercel `evolvi-dev` creato, collegato al repo, production branch `develop`.
-- [x] `render.yaml` con il servizio `evolvi-api-dev` (branch `develop`, piano free).
+- [x] `render.yaml` con il servizio `evolvi-dev` (branch `develop`, piano free).
 - [x] Workflow `ci.yml`: type check backend + lint su ogni PR.
 - [x] Workflow `migrate-dev.yml`: migrazioni automatiche sul DB dev.
 - [x] Workflow `migrate-production.yml`: migrazioni produzione solo manuali + approvazione.
 - [x] Build Android/iOS con scelta `development`/`production` (default development).
 - [ ] Progetto Supabase `evolvi-dev` (passaggio 1).
 - [ ] Secret GitHub degli environment `development` e `Production` (passaggio 2).
-- [ ] Servizio Render `evolvi-api-dev` (passaggio 3).
+- [ ] Servizio Render `evolvi-dev` (passaggio 3).
 - [ ] Variabili Vercel `evolvi-dev` (passaggio 4).
 - [ ] Protezione del branch `main` (passaggio 5, consigliato).
 
@@ -89,7 +89,7 @@ Crea l'environment e aggiungi questi secret:
 | Secret | Valore |
 | --- | --- |
 | `DEV_DIRECT_URL` | session pooler del DB dev (porta 5432) |
-| `DEV_EXPO_PUBLIC_API_URL` | `https://evolvi-api-dev.onrender.com/api` |
+| `DEV_EXPO_PUBLIC_API_URL` | `https://evolvi-dev.onrender.com/api` |
 | `DEV_EXPO_PUBLIC_SUPABASE_URL` | `https://<DEV_PROJECT_REF>.supabase.co` |
 | `DEV_EXPO_PUBLIC_SUPABASE_ANON_KEY` | anon key del progetto dev |
 
@@ -108,7 +108,7 @@ Da terminale, in alternativa al dashboard:
 
 ```bash
 gh secret set DEV_DIRECT_URL --env development
-gh secret set DEV_EXPO_PUBLIC_API_URL --env development --body "https://evolvi-api-dev.onrender.com/api"
+gh secret set DEV_EXPO_PUBLIC_API_URL --env development --body "https://evolvi-dev.onrender.com/api"
 gh secret set DEV_EXPO_PUBLIC_SUPABASE_URL --env development
 gh secret set DEV_EXPO_PUBLIC_SUPABASE_ANON_KEY --env development
 gh secret set PROD_DIRECT_URL --env Production
@@ -129,7 +129,7 @@ Dashboard Render → **New → Web Service**:
 - Repository: `mircoiolandaemattia-star/Evolvi`
 - Branch: `develop`
 - Root Directory: **lascia vuoto** (il progetto è nella radice del repo; non è un monorepo)
-- Name: `evolvi-api-dev`
+- Name: `evolvi-dev`
 - Region: Frankfurt
 - Runtime: Node
 - Plan: **Free**
@@ -156,7 +156,7 @@ Note importanti:
 - Render free si addormenta dopo inattività: la prima richiesta può richiedere
   ~60 secondi. È accettabile per lo sviluppo; la produzione ha il suo servizio.
 
-Se Render assegna un URL diverso da `https://evolvi-api-dev.onrender.com`,
+Se Render assegna un URL diverso da `https://evolvi-dev.onrender.com`,
 aggiorna `EXPO_PUBLIC_API_URL` su Vercel/EAS e `ALLOWED_ORIGIN`.
 
 ---
@@ -168,7 +168,7 @@ Aggiungi in **Settings → Environment Variables** (ambiente **Production**):
 
 | Variabile | Valore |
 | --- | --- |
-| `EXPO_PUBLIC_API_URL` | `https://evolvi-api-dev.onrender.com/api` |
+| `EXPO_PUBLIC_API_URL` | `https://evolvi-dev.onrender.com/api` |
 | `EXPO_PUBLIC_SUPABASE_URL` | `https://<DEV_PROJECT_REF>.supabase.co` |
 | `EXPO_PUBLIC_SUPABASE_ANON_KEY` | anon key del progetto dev |
 
@@ -279,7 +279,7 @@ git push origin develop
 Cosa succede:
 
 1. GitHub Actions esegue CI e, se cambia `prisma/**`, migra il DB dev.
-2. Render `evolvi-api-dev` rideploya dal branch `develop`.
+2. Render `evolvi-dev` rideploya dal branch `develop`.
 3. Vercel `evolvi-dev` rideploya la PWA.
 4. Test su `https://evolvi-dev.vercel.app` (o build Android/iOS con ambiente
    `development`).
@@ -299,7 +299,7 @@ Crea `.env.development` (git-ignored) con i valori `EXPO_PUBLIC_*` del progetto
 dev e avvia:
 
 ```bash
-EXPO_PUBLIC_API_URL="https://evolvi-api-dev.onrender.com/api" npx expo start
+EXPO_PUBLIC_API_URL="https://evolvi-dev.onrender.com/api" npx expo start
 ```
 
 Oppure usa le build GitHub Actions scegliendo `development`: usano i secret

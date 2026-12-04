@@ -13,7 +13,7 @@ npx expo start --web    # versione web nel browser
 ```
 
 > **Sviluppo:** lavora sempre sul branch `develop`, mai direttamente su `main`.
-> `develop` deploya l'ambiente dev (Render `evolvi-api-dev` + Vercel
+> `develop` deploya l'ambiente dev (Render `evolvi-dev` + Vercel
 > `evolvi-dev`), `main` è la produzione. Vedi [docs/AMBIENTI.md](docs/AMBIENTI.md).
 
 ## Design nativo per piattaforma
@@ -411,7 +411,7 @@ Procedura completa in [docs/AMBIENTI.md](docs/AMBIENTI.md).
 | Componente | Produzione (`main`) | Sviluppo (`develop`) |
 | --- | --- | --- |
 | Postgres + Auth | Supabase `akmqoezpeeichwiukuwi` | progetto Supabase `evolvi-dev` |
-| Backend API | Render `https://evolvi.onrender.com` | Render `https://evolvi-api-dev.onrender.com` |
+| Backend API | Render `https://evolvi.onrender.com` | Render `https://evolvi-dev.onrender.com` |
 | PWA | Vercel `https://evolvi.vercel.app` | Vercel `https://evolvi-dev.vercel.app` |
 | Migrazioni | workflow manuale + approvazione | automatiche su push `develop` |
 
