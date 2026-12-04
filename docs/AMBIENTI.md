@@ -23,7 +23,7 @@ Già fatto nel repo / cloud:
 - [x] Workflow `migrate-production.yml`: migrazioni produzione solo manuali + approvazione.
 - [x] Build Android/iOS con scelta `development`/`production` (default development).
 - [ ] Progetto Supabase `evolvi-dev` (passaggio 1).
-- [ ] Secret GitHub degli environment `development` e `production` (passaggio 2).
+- [ ] Secret GitHub degli environment `development` e `Production` (passaggio 2).
 - [ ] Servizio Render `evolvi-api-dev` (passaggio 3).
 - [ ] Variabili Vercel `evolvi-dev` (passaggio 4).
 - [ ] Protezione del branch `main` (passaggio 5, consigliato).
@@ -76,9 +76,11 @@ produzione va lasciato ON).
 
 GitHub → **Settings → Environments**:
 
-> Vercel crea automaticamente gli environment `Production` e `Preview` (iniziali
-> maiuscole): **non** sono quelli usati dai workflow. Qui servono `development`
-> e `production`, in minuscolo.
+> GitHub **non distingue maiuscole/minuscole** nei nomi degli environment: il
+> `production` scritto nei workflow è lo stesso `Production` che vedi in UI.
+> Usa quindi `Production` (quello già esistente, creato da Vercel) per i secret
+> di produzione; `Preview` non è usato dai workflow. `development` è in
+> minuscolo.
 
 ### Environment `development`
 
@@ -91,11 +93,12 @@ Crea l'environment e aggiungi questi secret:
 | `DEV_EXPO_PUBLIC_SUPABASE_URL` | `https://<DEV_PROJECT_REF>.supabase.co` |
 | `DEV_EXPO_PUBLIC_SUPABASE_ANON_KEY` | anon key del progetto dev |
 
-### Environment `production`
+### Environment `Production`
 
-Crea l'environment, aggiungi `PROD_DIRECT_URL` (session pooler del DB di
-produzione) e imposta **Required reviewers** con il tuo utente. Così il
-workflow di migrazione produzione si ferma e aspetta un'approvazione esplicita.
+Apri l'environment `Production` (esiste già), aggiungi `PROD_DIRECT_URL`
+(session pooler del DB di produzione) e imposta **Required reviewers** con il
+tuo utente. Così il workflow di migrazione produzione si ferma e aspetta
+un'approvazione esplicita.
 
 I secret storici `EXPO_PUBLIC_API_URL`, `EXPO_PUBLIC_SUPABASE_URL`,
 `EXPO_PUBLIC_SUPABASE_ANON_KEY` restano a livello repository e valgono per la
@@ -108,10 +111,10 @@ gh secret set DEV_DIRECT_URL --env development
 gh secret set DEV_EXPO_PUBLIC_API_URL --env development --body "https://evolvi-api-dev.onrender.com/api"
 gh secret set DEV_EXPO_PUBLIC_SUPABASE_URL --env development
 gh secret set DEV_EXPO_PUBLIC_SUPABASE_ANON_KEY --env development
-gh secret set PROD_DIRECT_URL --env production
+gh secret set PROD_DIRECT_URL --env Production
 ```
 
-I secret dell'environment `production` sono leggibili solo dai job che passano
+I secret dell'environment `Production` sono leggibili solo dai job che passano
 dall'approvazione: un job su `develop` non può vederli.
 
 ---
@@ -249,7 +252,7 @@ diversi da `main`. Procedura:
    pronta).
 2. GitHub → **Actions → Migrate production database → Run workflow**.
 3. Scrivi `MIGRATE` e avvia.
-4. Il job si ferma sull'environment `production`: approva la run.
+4. Il job si ferma sull'environment `Production`: approva la run.
 5. `prisma migrate deploy` applica solo le migrazioni mancanti.
 
 Ordine consigliato per le modifiche distruttive: prima la migrazione
