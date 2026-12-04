@@ -27,6 +27,12 @@ jobs:
   guard:
     runs-on: ubuntu-latest
     steps:
+      - name: Solo dal branch main
+        if: github.ref != 'refs/heads/main'
+        run: |
+          echo "::error::Le migrazioni di produzione si lanciano solo dal branch main."
+          exit 1
+
       - name: Conferma esplicita
         if: github.event.inputs.confirm != 'MIGRATE'
         run: |
