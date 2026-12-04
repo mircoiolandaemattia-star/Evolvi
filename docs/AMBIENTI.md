@@ -28,6 +28,15 @@ Già fatto nel repo / cloud:
 - [ ] Variabili Vercel `evolvi-dev` (passaggio 4).
 - [ ] Protezione del branch `main` (passaggio 5, consigliato).
 
+Protezioni già attive:
+
+- Il progetto Vercel di produzione (`evolvi`) **ignora** i push da branch diversi
+  da `main`: le preview vivono solo su `evolvi-dev`.
+- Il progetto `evolvi-dev` salta la build finché mancano le chiavi Supabase dev,
+  invece di pubblicare un deploy rotto.
+- I workflow di migrazione e le build di produzione rifiutano branch diversi da
+  `main`.
+
 ---
 
 ## 1. Creare il progetto Supabase di sviluppo
