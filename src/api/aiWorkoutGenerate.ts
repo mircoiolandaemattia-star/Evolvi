@@ -65,12 +65,13 @@ function splitSuggestion(days: number): string {
 const PROMPT_FORMAT =
   'Rispondi SOLO con questo JSON: {"name":"Full body A/B", "days":[' +
   '{"name":"Giorno 1 — Full body","exercises":[{"name":"Squat", "sets":4, ' +
-  '"reps":8,"weight_kg":60,"rest_seconds":150,"notes":"scendere in 2 secondi"}]}]} ' +
+  '"reps":8,"rest_seconds":150,"notes":"scendere in 2 secondi"}]}]} ' +
   "— esattamente il numero di days richiesti, almeno 3 esercizi per giorno; " +
   "sets e reps sono numeri interi singoli (4 e 8), mai intervalli o stringhe " +
   'come "8-10" o "3x10": per le progressioni usa un solo numero. ' +
-  "weight_kg (carico di partenza) può essere 0 se l'utente è principiante, " +
-  "rest_seconds e notes sono opzionali. Nel name della scheda indica lo split usato.";
+  "Non indicare i pesi (niente weight_kg): il carico non fa parte della " +
+  "scheda generata e lo sceglie l'utente in palestra. rest_seconds e notes " +
+  "sono opzionali. Nel name della scheda indica lo split usato.";
 
 export const generateWorkout: Handler = async (req) => {
   const data = parse(createBody, req.body);
@@ -120,7 +121,10 @@ export const generateWorkout: Handler = async (req) => {
               name: exercise.name,
               sets: exercise.sets,
               reps: exercise.reps,
-              weight_kg: exercise.weight_kg ?? null,
+              // Il carico non viene generato: una scheda AI non può sapere
+              // quanto solleva l'utente, quindi resta vuoto e si compila in
+              // palestra (o con la sincronizzazione di fine sessione).
+              weight_kg: null,
               rest_seconds: exercise.rest_seconds ?? null,
               notes: exercise.notes ?? null,
               order_index: exerciseIndex,
