@@ -10,8 +10,40 @@ import { z } from "zod";
  * stringa: Gemini a volte produce `"12"` invece di `12` e un rigetto qui
  * diventerebbe un errore 502 a ogni risposta altrimenti corretta.
  */
-const float = (max: number, min = 0) => z.coerce.number().min(min).max(max);
-const int = (min: number, max: number) => z.coerce.number().int().min(min).max(max);
+/**
+ * I modelli recenti scrivono i numeri anche come intervalli ("8-10") o con
+ * la virgola ("72,5"): `Number()` su "8-10" dà `NaN` e la scheda veniva
+ * scartata per un dettaglio di formato. Qui si estrae il primo numero del
+ * campo (8), lasciando a zod il controllo di range e interezza. Le stringhe
+ * senza numeri (es. "corpo libero" su weight_kg) diventano `undefined`, così
+ * un campo opzionale resta vuoto invece di fallire con NaN.
+ */
+function numericValue(value: unknown): unknown {
+  if (typeof value !== "string") return value;
+  const match = value.replace(/,/g, ".").match(/\d+(?:\.\d+)?/);
+  return match ? Number(match[0]) : undefined;
+}
+
+const float = (max: number, min = 0) =>
+  z.preprocess(numericValue, z.coerce.number().min(min).max(max));
+const int = (min: number, max: number) =>
+  z.preprocess(numericValue, z.coerce.number().int().min(min).max(max));
+
+/**
+ * Varianti opzionali: `nullable/optional` vanno **dentro** il preprocess,
+ * così una stringa senza numeri ("corpo libero") resta `undefined` invece di
+ * essere coercita a NaN dal numero interno.
+ */
+const optionalFloat = (max: number, min = 0) =>
+  z.preprocess(
+    numericValue,
+    z.coerce.number().min(min).max(max).nullable().optional(),
+  );
+const optionalInt = (min: number, max: number) =>
+  z.preprocess(
+    numericValue,
+    z.coerce.number().int().min(min).max(max).nullable().optional(),
+  );
 
 /** Riga `food_items` (il frontend la mostra in conferma prima di salvare). */
 export const aiFoodItemSchema = z.object({
@@ -36,8 +68,8 @@ export const aiExerciseSchema = z.object({
   name: z.string().trim().min(1).max(120),
   sets: int(1, 30),
   reps: int(1, 300),
-  weight_kg: float(1000).nullable().optional(),
-  rest_seconds: int(0, 1800).nullable().optional(),
+  weight_kg: optionalFloat(1000),
+  rest_seconds: optionalInt(0, 1800),
   notes: z.string().max(500).nullable().optional(),
 });
 
@@ -64,10 +96,10 @@ export const aiMealSchema = z.object({
 /** Dieta generata: corrisponde a `diet_plans` + pasti + alimenti. */
 export const aiDietPlanSchema = z.object({
   name: z.string().trim().min(1).max(200),
-  daily_calorie_target: int(0, 20000).nullable().optional(),
-  protein_g: int(0, 2000).nullable().optional(),
-  carbs_g: int(0, 3000).nullable().optional(),
-  fat_g: int(0, 1000).nullable().optional(),
+  daily_calorie_target: optionalInt(0, 20000),
+  protein_g: optionalInt(0, 2000),
+  carbs_g: optionalInt(0, 3000),
+  fat_g: optionalInt(0, 1000),
   meals: z.array(aiMealSchema).min(1).max(8),
 });
 export type AiDietPlan = z.output<typeof aiDietPlanSchema>;
