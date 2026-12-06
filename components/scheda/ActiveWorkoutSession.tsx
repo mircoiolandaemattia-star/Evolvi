@@ -217,8 +217,14 @@ export function ActiveWorkoutSession({ day, autoResume = false }: ActiveWorkoutS
    * Spazio sotto l'ultima voce dello scroll: deve superare sia la barra
    * flottante sia l'eventuale offset della tab bar, così l'ultimo esercizio
    * resta completamente visibile e raggiungibile (non finisce sotto i tasti).
+   *
+   * Su iOS la barra include l'inset inferiore (si estende al bordo schermo),
+   * quindi il padding è solo l'altezza misurata + un margine. Su Android/web
+   * sommiamo footerBottom (offset tab bar) + footerHeight + margine.
    */
-  const scrollBottomPad = (footerHeight || 168) + footerBottom + 24;
+  const scrollBottomPad = Platform.OS === "ios"
+    ? (footerHeight || 168) + 24
+    : (footerHeight || 168) + footerBottom + 24;
 
   const current = exercises[index];
   const currentLog = logs[index] ?? [];
@@ -885,14 +891,24 @@ export function ActiveWorkoutSession({ day, autoResume = false }: ActiveWorkoutS
        * Barra azioni flottante: resta sopra lo scroll, sempre visibile.
        * L'altezza misurata qui alimenta il padding inferiore dello
        * ScrollView, così l'ultimo esercizio non finisce sotto i tasti.
+       *
+       * Su iOS la tab bar nativa è Liquid Glass (traslucida): la barra
+       * si estende fino al fondo schermo con backdrop-blur per fondersi
+       * col vetro ed evitare l'effetto "banda" sospesa. Su web/Android
+       * poggia direttamente sopra la tab bar opaca.
        */}
       <View
         onLayout={(event) => {
           const next = event.nativeEvent.layout.height;
           setFooterHeight((prev) => (Math.abs(prev - next) < 0.5 ? prev : next));
         }}
-        style={{ bottom: footerBottom }}
-        className="absolute left-0 right-0 border-t border-border bg-background px-4 py-3"
+        style={{
+          bottom: footerBottom,
+          ...(Platform.OS === "ios" ? { height: footerHeight + Math.max(insets.bottom, 0) } : {}),
+        }}
+        className="absolute left-0 right-0 border-t border-border px-4 py-3
+          ios:bg-background/90 ios:backdrop-blur-lg ios:border-t-0
+          android:bg-background web:bg-background"
       >
         <View className={`gap-3 ${CENTERED_CONTENT}`}>
           {/* Navigazione libera fra gli esercizi */}
