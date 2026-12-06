@@ -68,46 +68,54 @@ export const generateDiet: Handler = async (req) => {
   // stesso formato del POST /meals del client).
   const today = new Date(new Date().toISOString().slice(0, 10));
 
-  const plan = await prisma.diet_plans.create({
-    data: {
-      user_id: req.user_id,
-      name: data.name ?? generated.name,
-      source: "ai",
-      daily_calorie_target: generated.daily_calorie_target ?? null,
-      protein_g: generated.protein_g ?? null,
-      carbs_g: generated.carbs_g ?? null,
-      fat_g: generated.fat_g ?? null,
-      meals: {
-        create: generated.meals.map((meal) => ({
-          user_id: req.user_id,
-          meal_type: meal.meal_type,
-          date: today,
-          name: meal.name ?? null,
-          food_items: {
-            create: meal.foods.map((food) => ({
-              name: food.name,
-              quantity_g: food.quantity_g,
-              calories: food.calories,
-              protein_g: food.protein_g,
-              carbs_g: food.carbs_g,
-              fat_g: food.fat_g,
-              source: "ai",
-            })),
-          },
-        })),
-      },
-    },
-    include: {
-      meals: {
-        // In una transazione `now()` è identico per tutte le righe: senza un
-        // criterio secondario l'ordine dei pasti sarebbe casuale.
-        orderBy: [{ created_at: "asc" }, { meal_type: "asc" }],
-        include: {
-          food_items: { orderBy: [{ created_at: "asc" }, { name: "asc" }] },
+  // Il piano generato diventa l'attivo e disattiva i precedenti nella
+  // stessa transazione (invariante "un solo piano dieta attivo").
+  const [, plan] = await prisma.$transaction([
+    prisma.diet_plans.updateMany({
+      where: { user_id: req.user_id, is_active: true },
+      data: { is_active: false },
+    }),
+    prisma.diet_plans.create({
+      data: {
+        user_id: req.user_id,
+        name: data.name ?? generated.name,
+        source: "ai",
+        daily_calorie_target: generated.daily_calorie_target ?? null,
+        protein_g: generated.protein_g ?? null,
+        carbs_g: generated.carbs_g ?? null,
+        fat_g: generated.fat_g ?? null,
+        meals: {
+          create: generated.meals.map((meal) => ({
+            user_id: req.user_id,
+            meal_type: meal.meal_type,
+            date: today,
+            name: meal.name ?? null,
+            food_items: {
+              create: meal.foods.map((food) => ({
+                name: food.name,
+                quantity_g: food.quantity_g,
+                calories: food.calories,
+                protein_g: food.protein_g,
+                carbs_g: food.carbs_g,
+                fat_g: food.fat_g,
+                source: "ai",
+              })),
+            },
+          })),
         },
       },
-    },
-  });
+      include: {
+        meals: {
+          // In una transazione `now()` è identico per tutte le righe: senza un
+          // criterio secondario l'ordine dei pasti sarebbe casuale.
+          orderBy: [{ created_at: "asc" }, { meal_type: "asc" }],
+          include: {
+            food_items: { orderBy: [{ created_at: "asc" }, { name: "asc" }] },
+          },
+        },
+      },
+    }),
+  ]);
 
   await recordAiUsage(req.user_id, "diet_generation");
   return { status: 201, body: plan };

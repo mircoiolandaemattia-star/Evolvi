@@ -49,8 +49,25 @@ export const listDietPlans: Handler = async (req) => {
   return { status: 200, body: plans };
 };
 
+/**
+ * Un solo piano dieta attivo per utente: creare un piano attivo (default)
+ * disattiva i precedenti nella stessa transazione. `is_active: false`
+ * esplicito crea invece un piano in secondo piano senza toccare l'attivo.
+ */
 export const createDietPlan: Handler = async (req) => {
   const data = parse(createBody, req.body);
+  if (data.is_active) {
+    const [, plan] = await prisma.$transaction([
+      prisma.diet_plans.updateMany({
+        where: { user_id: req.user_id, is_active: true },
+        data: { is_active: false },
+      }),
+      prisma.diet_plans.create({
+        data: { ...data, user_id: req.user_id },
+      }),
+    ]);
+    return { status: 201, body: plan };
+  }
   const plan = await prisma.diet_plans.create({
     data: { ...data, user_id: req.user_id },
   });
@@ -69,6 +86,18 @@ export const updateDietPlan: Handler = async (req) => {
     throw HttpError.badRequest("Il corpo deve contenere almeno un campo da aggiornare.");
   }
   await ownedDietPlan(id, req.user_id);
+  // Attivare un piano disattiva gli altri: l'invariante "un solo attivo"
+  // vale anche per i cambi di piano, non solo alla creazione.
+  if (data.is_active === true) {
+    const [, plan] = await prisma.$transaction([
+      prisma.diet_plans.updateMany({
+        where: { user_id: req.user_id, is_active: true, id: { not: id } },
+        data: { is_active: false },
+      }),
+      prisma.diet_plans.update({ where: { id }, data }),
+    ]);
+    return { status: 200, body: plan };
+  }
   const plan = await prisma.diet_plans.update({ where: { id }, data });
   return { status: 200, body: plan };
 };
