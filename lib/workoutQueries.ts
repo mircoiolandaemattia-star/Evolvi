@@ -444,7 +444,8 @@ export function useSaveWorkoutPlan() {
     mutationFn: async (
       input: SaveWorkoutPlanInput,
     ): Promise<{ planId: string; firstDayId: string }> => {
-      // 1. Un piano nuovo: la scheda importata non tocca quella esistente.
+      // 1. Un piano nuovo: diventa l'attivo e disattiva i precedenti
+      //    (l'invariante è applicata dal backend nella stessa transazione).
       const plan = await api.post<ApiWorkoutPlan>("/workout-plans", {
         name: input.name,
         source: input.source,

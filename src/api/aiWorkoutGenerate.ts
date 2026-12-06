@@ -102,45 +102,53 @@ export const generateWorkout: Handler = async (req) => {
     temperature: 0.6,
   });
 
-  // Piano + giorni + esercizi in una sola transazione implicita (nested create)
-  const plan = await prisma.workout_plans.create({
-    data: {
-      user_id: req.user_id,
-      name: data.name ?? generated.name,
-      source: "ai",
-      workout_days: {
-        create: generated.days.map((day, dayIndex) => ({
-          name: day.name,
-          // Convenzione del client (lib/workoutQueries): 1 = lunedì …
-          // 7 = domenica. Con day_order 0-based il primo giorno veniva
-          // mappato due volte sul lunedì e uno dei due risultava invisibile
-          // nella vista settimanale.
-          day_order: dayIndex + 1,
-          exercises: {
-            create: day.exercises.map((exercise, exerciseIndex) => ({
-              name: exercise.name,
-              sets: exercise.sets,
-              reps: exercise.reps,
-              // Il carico non viene generato: una scheda AI non può sapere
-              // quanto solleva l'utente, quindi resta vuoto e si compila in
-              // palestra (o con la sincronizzazione di fine sessione).
-              weight_kg: null,
-              rest_seconds: exercise.rest_seconds ?? null,
-              notes: exercise.notes ?? null,
-              order_index: exerciseIndex,
-            })),
-          },
-        })),
+  // Il piano generato diventa l'attivo: i precedenti vengono disattivati
+  // nella stessa transazione, così non restano più piani "attivi" insieme.
+  const [, plan] = await prisma.$transaction([
+    prisma.workout_plans.updateMany({
+      where: { user_id: req.user_id, is_active: true },
+      data: { is_active: false },
+    }),
+    // Piano + giorni + esercizi in una sola scrittura annidata
+    prisma.workout_plans.create({
+      data: {
+        user_id: req.user_id,
+        name: data.name ?? generated.name,
+        source: "ai",
+        workout_days: {
+          create: generated.days.map((day, dayIndex) => ({
+            name: day.name,
+            // Convenzione del client (lib/workoutQueries): 1 = lunedì …
+            // 7 = domenica. Con day_order 0-based il primo giorno veniva
+            // mappato due volte sul lunedì e uno dei due risultava invisibile
+            // nella vista settimanale.
+            day_order: dayIndex + 1,
+            exercises: {
+              create: day.exercises.map((exercise, exerciseIndex) => ({
+                name: exercise.name,
+                sets: exercise.sets,
+                reps: exercise.reps,
+                // Il carico non viene generato: una scheda AI non può sapere
+                // quanto solleva l'utente, quindi resta vuoto e si compila in
+                // palestra (o con la sincronizzazione di fine sessione).
+                weight_kg: null,
+                rest_seconds: exercise.rest_seconds ?? null,
+                notes: exercise.notes ?? null,
+                order_index: exerciseIndex,
+              })),
+            },
+          })),
+        },
       },
-    },
-    // Stessa forma del GET /workout-plans/:id: giorni ed esercizi già ordinati
-    include: {
-      workout_days: {
-        orderBy: { day_order: "asc" },
-        include: { exercises: { orderBy: { order_index: "asc" } } },
+      // Stessa forma del GET /workout-plans/:id: giorni ed esercizi già ordinati
+      include: {
+        workout_days: {
+          orderBy: { day_order: "asc" },
+          include: { exercises: { orderBy: { order_index: "asc" } } },
+        },
       },
-    },
-  });
+    }),
+  ]);
 
   await recordAiUsage(req.user_id, "workout_generation");
   return { status: 201, body: plan };
