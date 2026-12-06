@@ -837,7 +837,8 @@ export function ActiveWorkoutSession({ day, autoResume = false }: ActiveWorkoutS
                             <TextInput
                               value={set.weight}
                               onChangeText={(text) => updateSet(setIndex, { weight: text })}
-                              keyboardType={Platform.OS === "ios" ? "decimal-pad" : "numeric"}
+                              keyboardType="decimal-pad"
+                              inputMode="decimal"
                               accessibilityLabel={`Peso serie ${setIndex + 1} in chilogrammi`}
                               placeholder={current.weightKg > 0 ? String(current.weightKg) : "0"}
                               placeholderTextColor="#64748B"
