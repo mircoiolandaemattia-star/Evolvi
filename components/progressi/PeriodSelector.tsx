@@ -14,7 +14,7 @@ type Props = {
   onChange: (p: Period) => void;
 };
 
-const OPTIONS: Period[] = ["week", "month", "3months"];
+const OPTIONS: Period[] = ["all", "month", "3months"];
 const PILL_SPRING = { damping: 18, stiffness: 260 };
 
 export function PeriodSelector({ value, onChange }: Props) {

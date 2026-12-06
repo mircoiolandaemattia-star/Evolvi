@@ -57,7 +57,7 @@ export default function ProgressiScreen() {
   const isWide = useIsWide();
   const isReadOnly = Platform.OS === "web" && !isStandalone;
 
-  const [period, setPeriod] = useState<Period>("week");
+  const [period, setPeriod] = useState<Period>("all");
   const [showMeasureModal, setShowMeasureModal] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
 

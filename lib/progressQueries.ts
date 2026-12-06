@@ -22,20 +22,23 @@ import type { ProgressPhoto, WorkoutSession } from "@/types";
 
 /* --------------------------------- Periodo --------------------------------- */
 
-export type Period = "week" | "month" | "3months";
+export type Period = "all" | "month" | "3months";
 
 export const PERIOD_LABELS: Record<Period, string> = {
-  week: "Settimana",
+  all: "Tutti",
   month: "Mese",
   "3months": "3 Mesi",
 };
 
-/** Giorni inclusi oltre a oggi (week = 7 giorni totali, ecc.). */
-const PERIOD_DAYS: Record<Period, number> = {
-  week: 6,
+/** Giorni inclusi oltre a oggi (month = 30 giorni totali, ecc.); null = tutto. */
+const PERIOD_DAYS: Record<Period, number | null> = {
+  all: null,
   month: 29,
   "3months": 89,
 };
+
+/** Data di partenza per "Tutti": precedente a qualunque dato dell'app. */
+const ALL_TIME_FROM = "2000-01-01";
 
 /** Data locale → `YYYY-MM-DD` (l'app lavora sul giorno dell'utente). */
 export function toISODate(date: Date): string {
@@ -46,8 +49,10 @@ export function toISODate(date: Date): string {
 /** Intervallo `[from, to]` (compreso) del periodo, in date locali. */
 export function periodRange(period: Period): { from: string; to: string } {
   const today = new Date();
+  const days = PERIOD_DAYS[period];
+  if (days === null) return { from: ALL_TIME_FROM, to: toISODate(today) };
   const from = new Date(today);
-  from.setDate(from.getDate() - PERIOD_DAYS[period]);
+  from.setDate(from.getDate() - days);
   return { from: toISODate(from), to: toISODate(today) };
 }
 
