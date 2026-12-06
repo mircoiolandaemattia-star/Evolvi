@@ -34,8 +34,8 @@ const SYSTEM =
   "body, upper/lower o push/pull/legs ripetuti, mai un muscolo lavorato una " +
   "sola volta a settimana. Componi schede realistiche e coerenti con " +
   "obiettivo, livello e attrezzatura indicati, mettendo in testa gli " +
-  "esercizi composti, con progressioni ragionevoli di serie e ripetizioni, " +
-  "riposi e tecniche plausibili. Rispondi esclusivamente con JSON valido, " +
+  "esercizi composti, con serie, ripetizioni e riposi plausibili. " +
+  "Rispondi esclusivamente con JSON valido, " +
   "senza testo fuori dal JSON e senza markdown.";
 
 /**
@@ -67,6 +67,8 @@ const PROMPT_FORMAT =
   '{"name":"Giorno 1 — Full body","exercises":[{"name":"Squat", "sets":4, ' +
   '"reps":8,"weight_kg":60,"rest_seconds":150,"notes":"scendere in 2 secondi"}]}]} ' +
   "— esattamente il numero di days richiesti, almeno 3 esercizi per giorno; " +
+  "sets e reps sono numeri interi singoli (4 e 8), mai intervalli o stringhe " +
+  'come "8-10" o "3x10": per le progressioni usa un solo numero. ' +
   "weight_kg (carico di partenza) può essere 0 se l'utente è principiante, " +
   "rest_seconds e notes sono opzionali. Nel name della scheda indica lo split usato.";
 

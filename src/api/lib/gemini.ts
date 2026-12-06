@@ -430,6 +430,9 @@ export async function generateGemini<T = string>(request: GeminiRequest<T>): Pro
           path: issue.path.join("."),
           message: issue.message,
         })),
+        // Il JSON rifiutato (troncato) serve a capire *cosa* ha sbagliato il
+        // modello: senza, un errore di schema è impossibile da diagnosticare.
+        body: snippet(text, 600),
       },
     );
   }
