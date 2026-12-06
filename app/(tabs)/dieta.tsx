@@ -432,7 +432,8 @@ export default function DietaScreen() {
               <TextInput
                 value={editing?.quantityG ?? ""}
                 onChangeText={(t) => setEditing((prev) => (prev ? { ...prev, quantityG: t } : prev))}
-                keyboardType={Platform.OS === "ios" ? "decimal-pad" : "numeric"}
+                keyboardType="decimal-pad"
+                inputMode="decimal"
                 placeholder="0"
                 placeholderTextColor="#64748B"
                 className="rounded-xl border border-border bg-background px-3 py-3 text-center font-inter-semibold text-base text-foreground"

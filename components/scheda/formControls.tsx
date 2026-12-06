@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Platform, Pressable, Text, TextInput, View } from "react-native";
+import { Pressable, Text, TextInput, View } from "react-native";
 
 /**
  * Controlli del form della scheda (creazione e modifica del giorno):
@@ -60,7 +60,8 @@ export function NumberField({
       <TextInput
         value={value}
         onChangeText={onChangeText}
-        keyboardType={Platform.OS === "ios" ? "decimal-pad" : "numeric"}
+        keyboardType="decimal-pad"
+        inputMode="decimal"
         accessibilityLabel={accessibilityLabel ?? label}
         placeholder="0"
         placeholderTextColor="#64748B"

@@ -561,7 +561,8 @@ export function AddFoodModal({ visible, mealType, onClose, onAdd }: AddFoodModal
                         <TextInput
                           value={barcodeQty}
                           onChangeText={setBarcodeQty}
-                          keyboardType="numeric"
+                          keyboardType="decimal-pad"
+                          inputMode="decimal"
                           accessibilityLabel="Quantità in grammi"
                           placeholder="100"
                           placeholderTextColor="#64748B"

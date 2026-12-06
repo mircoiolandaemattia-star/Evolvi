@@ -80,7 +80,8 @@ export function AddMeasurementModal({ visible, onClose, onSave }: Props) {
               <TextInput
                 value={weight}
                 onChangeText={setWeight}
-                keyboardType={Platform.OS === "ios" ? "decimal-pad" : "numeric"}
+                keyboardType="decimal-pad"
+                inputMode="decimal"
                 placeholder="Es. 77.2"
                 placeholderTextColor="#64748B"
                 className="rounded-xl border border-border bg-background px-3 py-3 font-sans text-sm text-foreground"
@@ -98,7 +99,8 @@ export function AddMeasurementModal({ visible, onClose, onSave }: Props) {
                 <TextInput
                   value={f.value}
                   onChangeText={f.setter}
-                  keyboardType={Platform.OS === "ios" ? "decimal-pad" : "numeric"}
+                  keyboardType="decimal-pad"
+                  inputMode="decimal"
                   placeholder={f.ph}
                   placeholderTextColor="#64748B"
                   className="rounded-xl border border-border bg-background px-3 py-3 font-sans text-sm text-foreground"
