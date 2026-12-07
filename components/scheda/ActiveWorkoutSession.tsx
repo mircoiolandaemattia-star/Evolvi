@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "re
 import {
   ActivityIndicator,
   BackHandler,
+  Keyboard,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -207,11 +208,42 @@ export function ActiveWorkoutSession({ day, autoResume = false }: ActiveWorkoutS
   const motionOff = useMotionOff();
   const insets = useSafeAreaInsets();
   /**
-   * Spazio sotto l'ultima voce dello scroll: il tasto "Termina allenamento"
-   * deve poter salire sopra la tab bar (base 54px come in
-   * app/(tabs)/_layout, più l'inset gestito della barra).
+   * Azioni flottanti (Precedente / Successivo / Termina): ancorate a
+   * `bottom: 0` e sempre visibili sopra lo scroll.
+   *
+   * Su iOS la tab bar nativa è traslucida e la scena si estende sotto di
+   * essa: il footer riserva `TAB_BAR_HEIGHT + inset` come padding inferiore,
+   * così i tasti restano sopra la barra e lo sfondo solido continua dietro
+   * il vetro (niente "banda" staccata). Su Android/web la scena finisce già
+   * sopra la tab bar, quindi basta l'inset del gesture bar.
    */
-  const scrollBottomPad = TAB_BAR_HEIGHT + Math.max(insets.bottom, 0) + 20;
+  const footerBottomPad = Platform.OS === "ios" ? TAB_BAR_HEIGHT + Math.max(insets.bottom, 0) : 0;
+  const [footerHeight, setFooterHeight] = useState(0);
+  /**
+   * iOS: il footer è assoluto, quindi il padding del KeyboardAvoidingView
+   * non lo sposta e resterebbe sotto la tastiera. Lo solleviamo
+   * dell'altezza della tastiera per tenere i tasti raggiungibili anche
+   * mentre si modificano peso e ripetizioni. Su Android ci pensa già il
+   * ridimensionamento della finestra, su web non c'è tastiera nativa.
+   */
+  const [keyboardHeight, setKeyboardHeight] = useState(0);
+  useEffect(() => {
+    if (Platform.OS !== "ios") return;
+    const show = Keyboard.addListener("keyboardWillShow", (event) =>
+      setKeyboardHeight(event.endCoordinates.height),
+    );
+    const hide = Keyboard.addListener("keyboardWillHide", () => setKeyboardHeight(0));
+    return () => {
+      show.remove();
+      hide.remove();
+    };
+  }, []);
+  /**
+   * Spazio sotto l'ultima voce dello scroll: pari all'altezza reale del
+   * footer misurata con onLayout (+ margine), così l'ultimo esercizio non
+   * finisce mai sotto i tasti.
+   */
+  const scrollBottomPad = (footerHeight || 168) + 24;
 
   const current = exercises[index];
   const currentLog = logs[index] ?? [];
@@ -495,14 +527,16 @@ export function ActiveWorkoutSession({ day, autoResume = false }: ActiveWorkoutS
     if (listTop === null || collapsed === null) return;
     const y = listTop + index * (collapsed + LIST_ROW_GAP);
     const visibleTop = scrollYRef.current;
-    const halfVisible = Math.round((height - 140) / 2);
+    // Il footer flottante copre la parte bassa: lo spazio "utile" sotto il
+    // focus è quello che resta sopra i tasti.
+    const halfVisible = Math.round((height - 140 - footerHeight) / 2);
     if (y >= visibleTop + 16 && y <= visibleTop + halfVisible) return;
     const target = Math.max(0, y - 96);
     const timer = setTimeout(() => {
       scrollRef.current?.scrollTo({ y: target, animated: true });
     }, 60);
     return () => clearTimeout(timer);
-  }, [index, metrics, height]);
+  }, [index, metrics, height, footerHeight]);
 
   /* ------------------------------- Chiusura ------------------------------ */
 
@@ -870,61 +904,85 @@ export function ActiveWorkoutSession({ day, autoResume = false }: ActiveWorkoutS
           })}
         </View>
 
-        {/* Navigazione libera fra gli esercizi */}
-        <View className="flex-row items-center gap-2">
-          <Pressable
-            onPress={() => goTo(index - 1)}
-            disabled={index === 0}
-            accessibilityRole="button"
-            accessibilityLabel="Esercizio precedente"
-            className={`flex-1 flex-row cursor-pointer items-center justify-center gap-1 rounded-xl border border-border bg-background/60 py-3.5 ${
-              index === 0 ? "opacity-40" : "active:opacity-80"
-            }`}
-          >
-            <ChevronLeft size={18} color="#94A3B8" strokeWidth={2.2} />
-            <Text className="font-inter-semibold text-sm text-muted">Precedente</Text>
-          </Pressable>
-          <Pressable
-            onPress={() => goTo(index + 1)}
-            disabled={index === exercises.length - 1}
-            accessibilityRole="button"
-            accessibilityLabel="Esercizio successivo"
-            className={`flex-1 flex-row cursor-pointer items-center justify-center gap-1 rounded-xl border border-border bg-background/60 py-3.5 ${
-              index === exercises.length - 1 ? "opacity-40" : "active:opacity-80"
-            }`}
-          >
-            <Text className="font-inter-semibold text-sm text-muted">Successivo</Text>
-            <ChevronRight size={18} color="#94A3B8" strokeWidth={2.2} />
-          </Pressable>
-        </View>
+      </ScrollView>
 
-        {/* Termina: sempre visibile in fondo, attivo con almeno una serie */}
-        <View className="gap-2">
-          <Pressable
-            onPress={() => void handleFinish()}
-            disabled={completedSets === 0 || createSession.isPending}
-            accessibilityRole="button"
-            accessibilityLabel="Termina allenamento"
-            className={`flex-row cursor-pointer items-center justify-center gap-2 rounded-xl bg-accent py-4 ${
-              completedSets > 0 && !createSession.isPending ? "active:opacity-80" : "opacity-40"
-            }`}
-          >
-            <Flag size={18} color="#0F172A" strokeWidth={2.5} />
-            <Text className="font-inter-bold text-base text-primary-foreground">
-              {createSession.isPending ? "Salvataggio…" : "Termina allenamento"}
-            </Text>
-          </Pressable>
-          {completedSets === 0 ? (
-            <Text className="text-center font-sans text-xs text-muted">
-              Completa almeno una serie per terminare.
-            </Text>
+      {/*
+       * Footer flottante: Precedente / Successivo / Termina sempre visibili
+       * sopra lo scroll. Ancorato a bottom: 0; su iOS il padding inferiore
+       * scavalca la tab bar nativa traslucida, così i tasti restano sopra il
+       * vetro. L'altezza misurata alimenta il padding dello ScrollView, così
+       * l'ultimo esercizio non finisce mai sotto i tasti.
+       */}
+      <View
+        onLayout={(event) => {
+          const next = event.nativeEvent.layout.height;
+          setFooterHeight((prev) => (Math.abs(prev - next) < 0.5 ? prev : next));
+        }}
+        style={{
+          bottom: Platform.OS === "ios" ? keyboardHeight : 0,
+          // Con la tastiera aperta la tab bar è coperta: niente padding per
+          // la barra, solo il margine interno.
+          paddingBottom: keyboardHeight > 0 ? 12 : footerBottomPad + 12,
+        }}
+        className="absolute left-0 right-0 border-t border-border bg-background px-4 pt-3"
+      >
+        <View className={`gap-3 ${CENTERED_CONTENT}`}>
+          {/* Navigazione libera fra gli esercizi */}
+          <View className="flex-row items-center gap-2">
+            <Pressable
+              onPress={() => goTo(index - 1)}
+              disabled={index === 0}
+              accessibilityRole="button"
+              accessibilityLabel="Esercizio precedente"
+              className={`flex-1 flex-row cursor-pointer items-center justify-center gap-1 rounded-xl border border-border bg-background/60 py-3.5 ${
+                index === 0 ? "opacity-40" : "active:opacity-80"
+              }`}
+            >
+              <ChevronLeft size={18} color="#94A3B8" strokeWidth={2.2} />
+              <Text className="font-inter-semibold text-sm text-muted">Precedente</Text>
+            </Pressable>
+            <Pressable
+              onPress={() => goTo(index + 1)}
+              disabled={index === exercises.length - 1}
+              accessibilityRole="button"
+              accessibilityLabel="Esercizio successivo"
+              className={`flex-1 flex-row cursor-pointer items-center justify-center gap-1 rounded-xl border border-border bg-background/60 py-3.5 ${
+                index === exercises.length - 1 ? "opacity-40" : "active:opacity-80"
+              }`}
+            >
+              <Text className="font-inter-semibold text-sm text-muted">Successivo</Text>
+              <ChevronRight size={18} color="#94A3B8" strokeWidth={2.2} />
+            </Pressable>
+          </View>
+
+          {/* Termina: attivo con almeno una serie */}
+          <View className="gap-2">
+            <Pressable
+              onPress={() => void handleFinish()}
+              disabled={completedSets === 0 || createSession.isPending}
+              accessibilityRole="button"
+              accessibilityLabel="Termina allenamento"
+              className={`flex-row cursor-pointer items-center justify-center gap-2 rounded-xl bg-accent py-4 ${
+                completedSets > 0 && !createSession.isPending ? "active:opacity-80" : "opacity-40"
+              }`}
+            >
+              <Flag size={18} color="#0F172A" strokeWidth={2.5} />
+              <Text className="font-inter-bold text-base text-primary-foreground">
+                {createSession.isPending ? "Salvataggio…" : "Termina allenamento"}
+              </Text>
+            </Pressable>
+            {completedSets === 0 ? (
+              <Text className="text-center font-sans text-xs text-muted">
+                Completa almeno una serie per terminare.
+              </Text>
+            ) : null}
+          </View>
+
+          {finishError ? (
+            <Text className="text-center font-sans text-sm text-destructive">{finishError}</Text>
           ) : null}
         </View>
-
-        {finishError ? (
-          <Text className="text-center font-sans text-sm text-destructive">{finishError}</Text>
-        ) : null}
-      </ScrollView>
+      </View>
 
       <ReplaceExerciseModal
         visible={replacing}
