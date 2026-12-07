@@ -1,4 +1,4 @@
-import { ScrollViewStyleReset } from "expo-router/html";
+import { ScrollViewStyleReset, useServerDocumentContext } from "expo-router/html";
 import { type PropsWithChildren } from "react";
 
 /**
@@ -35,8 +35,15 @@ const WEB_THEME_CSS = `
 `;
 
 export default function Root({ children }: PropsWithChildren) {
+  /**
+   * SDK 58: il documento viene renderizzato in streaming e gli asset
+   * (CSS, bundle JS, metadata) arrivano da questo contesto. Senza
+   * `headNodes`/`bodyNodes` la pagina esce senza script e resta bianca.
+   */
+  const { htmlAttributes, bodyAttributes, headNodes, bodyNodes } = useServerDocumentContext();
+
   return (
-    <html lang="it">
+    <html lang="it" {...htmlAttributes}>
       <head>
         <meta charSet="utf-8" />
         <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
@@ -60,8 +67,12 @@ export default function Root({ children }: PropsWithChildren) {
         <meta name="apple-mobile-web-app-status-bar-style" content="black" />
         <ScrollViewStyleReset />
         <style dangerouslySetInnerHTML={{ __html: WEB_THEME_CSS }} />
+        {headNodes}
       </head>
-      <body>{children}</body>
+      <body {...bodyAttributes}>
+        {children}
+        {bodyNodes}
+      </body>
     </html>
   );
 }
