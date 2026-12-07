@@ -21,14 +21,6 @@
       },
       "predictiveBackGestureEnabled": false
     },
-    "androidStatusBar": {
-      "backgroundColor": "#0F172A",
-      "barStyle": "light-content"
-    },
-    "androidNavigationBar": {
-      "backgroundColor": "#0F172A",
-      "barStyle": "light-content"
-    },
     "web": {
       "bundler": "metro",
       "output": "static",
@@ -69,7 +61,10 @@
         {
           "color": "#F97316"
         }
-      ]
+      ],
+      "expo-image",
+      "expo-status-bar",
+      "expo-web-browser"
     ],
     "experiments": {
       "typedRoutes": true,

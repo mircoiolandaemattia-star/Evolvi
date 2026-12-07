@@ -10,6 +10,7 @@ import {
   TextInput,
   useWindowDimensions,
   View,
+  type ScrollViewInstance,
 } from "react-native";
 import { router } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -197,7 +198,7 @@ export function ActiveWorkoutSession({ day, autoResume = false }: ActiveWorkoutS
   /** Handler di uscita letto dall'evento hardware (senza dipendenze stale). */
   const exitRef = useRef<() => void>(() => {});
   /** Lista esercizi: ref dello scroll e del suo offset (non fanno render). */
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<ScrollViewInstance>(null);
   const scrollYRef = useRef(0);
 
   const createSession = useCreateWorkoutSession();
