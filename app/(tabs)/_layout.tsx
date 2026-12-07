@@ -1,7 +1,7 @@
 import { Platform, StyleSheet, type ColorValue } from "react-native";
 import { useEffect, useRef } from "react";
 import { Tabs } from "expo-router";
-import { NativeTabs } from "expo-router/unstable-native-tabs";
+import { NativeTabs } from "expo-router/native-tabs";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Animated, {
   useAnimatedStyle,
