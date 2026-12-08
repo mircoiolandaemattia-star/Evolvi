@@ -231,18 +231,26 @@ export function ActiveWorkoutSession({ day, autoResume = false }: ActiveWorkoutS
    * Azioni flottanti (Precedente / Successivo / Termina): niente barra a
    * tutta larghezza, solo i tasti sopra il contenuto.
    *
-   * Su iOS la tab bar nativa è traslucida e la scena si estende sotto di
-   * essa: i tasti stanno `TAB_BAR_HEIGHT + inset + 12` sopra il bordo
-   * inferiore. Su Android/web la scena finisce già sopra la tab bar,
-   * quindi basta il margine.
+   * L'altezza libera sotto la scena cambia per piattaforma: su Android/web
+   * la scena finisce già sopra la tab bar, mentre su iOS la barra nativa
+   * può essere traslucida e la scena estendersi sotto di essa. Misuriamo
+   * quindi la scena: si riserva l'altezza della tab bar solo quando è
+   * davvero coperta, evitando il "buco" di ~90px che si creava quando la
+   * barra era già fuori dalla scena.
    */
-  const footerBottomPad = Platform.OS === "ios" ? TAB_BAR_HEIGHT + Math.max(insets.bottom, 0) : 0;
+  const [sceneHeight, setSceneHeight] = useState(0);
+  const sceneInset = sceneHeight > 0 ? Math.max(0, height - sceneHeight) : 0;
+  /** Altezza della tab bar iOS quando la scena la scavalca (altrimenti 0). */
+  const tabBarReserve =
+    Platform.OS === "ios" ? TAB_BAR_HEIGHT + Math.max(insets.bottom, 0) : 0;
+  const chromeCover = Math.max(0, tabBarReserve - sceneInset);
   const [footerHeight, setFooterHeight] = useState(0);
   /**
    * iOS: il footer è assoluto, quindi il padding del KeyboardAvoidingView
    * non lo sposta e resterebbe sotto la tastiera. Lo solleviamo
-   * dell'altezza della tastiera per tenere i tasti raggiungibili anche
-   * mentre si modificano peso e ripetizioni. Su Android ci pensa già il
+   * dell'altezza della tastiera (al netto della parte di finestra che la
+   * scena non occupa) per tenere i tasti raggiungibili anche mentre si
+   * modificano peso e ripetizioni. Su Android ci pensa già il
    * ridimensionamento della finestra, su web non c'è tastiera nativa.
    */
   const [keyboardHeight, setKeyboardHeight] = useState(0);
@@ -258,9 +266,9 @@ export function ActiveWorkoutSession({ day, autoResume = false }: ActiveWorkoutS
     };
   }, []);
   const keyboardOpen = keyboardHeight > 0;
+  const keyboardCover = keyboardOpen ? Math.max(0, keyboardHeight - sceneInset) : 0;
   /** Distanza dei tasti dal bordo inferiore della scena, margine incluso. */
-  const footerBottomOffset =
-    (Platform.OS === "ios" ? (keyboardOpen ? keyboardHeight : footerBottomPad) : 0) + 12;
+  const footerBottomOffset = Math.max(chromeCover, keyboardCover) + 8;
   /**
    * Spazio sotto l'ultima voce dello scroll: altezza reale del footer
    * (misurata con onLayout) + distanza dal bordo inferiore. Con la tastiera
@@ -268,7 +276,7 @@ export function ActiveWorkoutSession({ day, autoResume = false }: ActiveWorkoutS
    * si conta di nuovo l'altezza della tastiera.
    */
   const scrollClearance =
-    (footerHeight || 76) + (keyboardOpen ? 12 : footerBottomPad + 12) + 16;
+    (footerHeight || 76) + (keyboardOpen ? 8 : footerBottomOffset) + 12;
 
   const current = exercises[index];
   const currentLog = logs[index] ?? [];
@@ -704,6 +712,10 @@ export function ActiveWorkoutSession({ day, autoResume = false }: ActiveWorkoutS
     <KeyboardAvoidingView
       behavior={Platform.OS === "ios" ? "padding" : undefined}
       className="flex-1 bg-background"
+      onLayout={(event) => {
+        const next = event.nativeEvent.layout.height;
+        setSceneHeight((prev) => (Math.abs(prev - next) < 0.5 ? prev : next));
+      }}
     >
       <ScrollView
         ref={scrollRef}
