@@ -356,30 +356,35 @@ export function useUpdateWorkoutDay() {
       );
       const keptIds = new Set<string>();
 
-      await Promise.all(
-        input.exercises.map((exercise, index) => {
-          const body = {
-            name: exercise.name,
-            sets: exercise.sets,
-            reps: exercise.reps,
-            // Il backend accetta solo numeri (mai null): 0 = "cancellato",
-            // la stessa semantica che usano le schermate in lettura.
-            weight_kg: Math.max(0, exercise.weightKg),
-            rest_seconds: Math.max(0, exercise.restSeconds ?? 0),
-            notes: (exercise.notes ?? "").trim(),
-            order_index: index + 1,
-          };
-          if (exercise.id && existingIds.has(exercise.id)) {
-            keptIds.add(exercise.id);
-            return api.put(`/exercises/${exercise.id}`, body);
-          }
-          return api.post("/exercises", { workout_day_id: input.dayId, ...body });
-        }),
-      );
+      // Aggiornamenti **in serie**: il pool del backend (Render free +
+      // pooler Supabase) sotto carico concorrente risponde 500 a una parte
+      // delle richieste. Una alla volta il salvataggio è affidabile; con
+      // pochi esercizi il tempo resta di pochi secondi.
+      for (const [index, exercise] of input.exercises.entries()) {
+        const body = {
+          name: exercise.name,
+          sets: exercise.sets,
+          reps: exercise.reps,
+          // Il backend accetta solo numeri (mai null): 0 = "cancellato",
+          // la stessa semantica che usano le schermate in lettura.
+          weight_kg: Math.max(0, exercise.weightKg),
+          rest_seconds: Math.max(0, exercise.restSeconds ?? 0),
+          notes: (exercise.notes ?? "").trim(),
+          order_index: index + 1,
+        };
+        if (exercise.id && existingIds.has(exercise.id)) {
+          keptIds.add(exercise.id);
+          await api.put(`/exercises/${exercise.id}`, body);
+        } else {
+          await api.post("/exercises", { workout_day_id: input.dayId, ...body });
+        }
+      }
 
       // Cancellati solo dopo il salvataggio: un errore non perde i dati.
       const removed = [...existingIds].filter((id) => !keptIds.has(id));
-      await Promise.all(removed.map((id) => api.delete(`/exercises/${id}`)));
+      for (const id of removed) {
+        await api.delete(`/exercises/${id}`);
+      }
 
       return { dayId: input.dayId };
     },
