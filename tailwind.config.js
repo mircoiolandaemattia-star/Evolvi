@@ -6,6 +6,9 @@ module.exports = {
     "./lib/**/*.{js,jsx,ts,tsx}",
   ],
   presets: [require("nativewind/preset")],
+  // L'app è dark-only: la modalità "class" evita il bug del runtime web di
+  // NativeWind con darkMode "media" (MutationObserver → colorScheme.set).
+  darkMode: "class",
   theme: {
     extend: {
       colors: {

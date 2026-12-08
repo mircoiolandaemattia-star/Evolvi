@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { Appearance } from "react-native";
+import { Appearance, Platform } from "react-native";
 import { Stack, useRouter, useSegments } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import * as SplashScreen from "expo-splash-screen";
@@ -16,6 +16,10 @@ import { AppErrorBoundary } from "@/components/AppErrorBoundary";
 import { isProfileMissing, useProfile } from "@/lib/profileQueries";
 import { configureNotifications } from "@/lib/notifications";
 import { loadReduceMotion } from "@/lib/motionSettings";
+// Diagnostica degli errori fatali: deve essere valutata prima di qualunque
+// schermata. Sta qui (e non in index.js) perché nell'entry rompeva gli ID
+// dei moduli delle rotte async su web.
+import "@/lib/crashDiagnostics";
 // Deve stare prima di qualunque schermata: registra i componenti Reanimated
 // con NativeWind, altrimenti su web la loro `className` viene ignorata.
 import "@/lib/animatedInterop";
@@ -44,8 +48,9 @@ export default function RootLayout() {
   // Il design system è dark-only: forza l'aspetto scuro anche se il
   // dispositivo è in modalità chiara (tab bar Liquid Glass, sfondi di
   // sistema, tastiera e contenitori nativi restano scuri).
-  // Su web l'API non è implementata: guardia per non rompere il bundle.
-  if (typeof Appearance.setColorScheme === "function") {
+  // Su web l'API non è supportata e NativeWind usa darkMode "media":
+  // chiamarla lancia un errore. Lo sfondo scuro del web è già in +html.tsx.
+  if (Platform.OS !== "web" && typeof Appearance.setColorScheme === "function") {
     Appearance.setColorScheme("dark");
   }
 
