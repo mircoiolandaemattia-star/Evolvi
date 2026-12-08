@@ -257,11 +257,8 @@ export function EditWorkoutDayModal({
                         className="rounded-xl border border-border bg-background/40 p-3"
                       >
                         <View className="flex-row items-center gap-2">
-                          <Text className="w-6 text-center font-inter-semibold text-xs text-muted">
-                            {index + 1}
-                          </Text>
-                          <Text className="flex-1 font-inter-semibold text-sm text-foreground">
-                            {exercise.name}
+                          <Text className="flex-1 font-inter-semibold text-xs uppercase tracking-wide text-muted">
+                            Esercizio {index + 1}
                           </Text>
                           <IconButton
                             onPress={() => moveExercise(index, -1)}
@@ -286,7 +283,18 @@ export function EditWorkoutDayModal({
                           </IconButton>
                         </View>
 
-                        <View className="mt-3 flex-row gap-2">
+                        <View className="mt-2 flex-row">
+                          <TextField
+                            label="Nome"
+                            value={exercise.name}
+                            onChangeText={(text) => patchExercise(index, { name: text })}
+                            placeholder="Es. Panca piana"
+                            accessibilityLabel={`Nome dell'esercizio ${index + 1}`}
+                            maxLength={200}
+                          />
+                        </View>
+
+                        <View className="mt-2 flex-row gap-2">
                           <NumberField
                             label="Serie"
                             value={exercise.sets}
