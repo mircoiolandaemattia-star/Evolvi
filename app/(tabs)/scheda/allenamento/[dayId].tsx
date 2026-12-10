@@ -1,7 +1,12 @@
+import { useMemo } from "react";
 import { ActivityIndicator, Pressable, Text, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useWorkoutPlan, useWorkoutPlans } from "@/lib/workoutQueries";
+import {
+  useWorkoutPlan,
+  useWorkoutPlans,
+  useWorkoutSessions,
+} from "@/lib/workoutQueries";
 import { ActiveWorkoutSession } from "@/components/scheda/ActiveWorkoutSession";
 
 /**
@@ -16,10 +21,28 @@ export default function WorkoutDetailScreen() {
   const plans = plansQuery.data ?? [];
   const activePlan = plans.find((plan) => plan.isActive) ?? plans[0] ?? null;
   const planQuery = useWorkoutPlan(activePlan?.id);
+  const sessionsQuery = useWorkoutSessions();
 
   const isLoading = plansQuery.isLoading || planQuery.isLoading;
   const hasError = plansQuery.isError || planQuery.isError;
   const day = planQuery.data?.days.find((candidate) => candidate.id === dayId) ?? null;
+
+  /**
+   * Reps dell'ultima sessione chiusa su questo giorno, per esercizio.
+   * L'id della scheda è stabile finché il piano non viene rigenerato, quindi
+   * è la chiave giusta; gli esercizi sostituiti al volo si escludono perché
+   * le loro serie appartengono a un altro movimento.
+   */
+  const previousReps = useMemo(() => {
+    const previous = sessionsQuery.data?.find((session) => session.dayId === dayId);
+    if (!previous?.performed) return {};
+    const byExercise: Record<string, number[]> = {};
+    for (const entry of previous.performed) {
+      if (entry.replaced) continue;
+      byExercise[entry.exerciseId] = entry.sets.map((set) => set.reps);
+    }
+    return byExercise;
+  }, [sessionsQuery.data, dayId]);
 
   if (isLoading) {
     return (
@@ -47,7 +70,11 @@ export default function WorkoutDetailScreen() {
 
   return (
     <SafeAreaView edges={["top"]} className="flex-1 bg-background">
-      <ActiveWorkoutSession day={day} autoResume={resume === "1"} />
+      <ActiveWorkoutSession
+        day={day}
+        autoResume={resume === "1"}
+        previousReps={previousReps}
+      />
     </SafeAreaView>
   );
 }

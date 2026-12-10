@@ -166,6 +166,13 @@ type ActiveWorkoutSessionProps = {
    * questo giorno viene ripristinata senza un secondo promemoria.
    */
   autoResume?: boolean;
+  /**
+   * Ripetizioni svolte nell'ultima sessione chiusa, per id esercizio e in
+   * ordine di serie. Serve ai campi "Rep" come riferimento: il valore
+   * prescritto resta quello della scheda, sotto compare quello della volta
+   * prima.
+   */
+  previousReps?: Record<string, number[]>;
 };
 
 /**
@@ -191,7 +198,11 @@ type ListMetrics = { listTop: number | null; collapsed: number | null };
  * Il progresso viene salvato in AsyncStorage a ogni cambiamento: chiudere
  * l'app non perde nulla e la sessione si riprende dalla Scheda.
  */
-export function ActiveWorkoutSession({ day, autoResume = false }: ActiveWorkoutSessionProps) {
+export function ActiveWorkoutSession({
+  day,
+  autoResume = false,
+  previousReps = {},
+}: ActiveWorkoutSessionProps) {
   const [phase, setPhase] = useState<Phase>("reading");
   const [pendingDraft, setPendingDraft] = useState<ActiveWorkoutDraft | null>(null);
   const [resumed, setResumed] = useState(false);
@@ -280,6 +291,8 @@ export function ActiveWorkoutSession({ day, autoResume = false }: ActiveWorkoutS
 
   const current = exercises[index];
   const currentLog = logs[index] ?? [];
+  /** Reps della scorsa sessione per l'esercizio in focus (vuoto = nessuno storico). */
+  const previousRepsForCurrent = current ? (previousReps[current.id] ?? []) : [];
   const completedInCurrent = currentLog.filter((set) => set.completed).length;
   const totalSets = exercises.reduce((sum, exercise) => sum + exercise.sets, 0);
   const completedSets = logs.reduce(
@@ -597,8 +610,8 @@ export function ActiveWorkoutSession({ day, autoResume = false }: ActiveWorkoutS
         // Il nome viaggia con la sessione: lo storico resta leggibile anche
         // se la scheda viene rigenerata (gli id degli esercizi cambiano).
         name: exercise.name,
-        // Sostituito in sessione: il carico non deve diventare il peso della
-        // riga originale (vedi applySessionWeights).
+        // Sostituito in sessione: carico e reps non devono diventare la
+        // prescrizione della riga originale (vedi applySessionPrescription).
         ...(exercise.replaced ? { replaced: true } : {}),
         sets: (logs[exerciseIndex] ?? [])
           .filter((set) => set.completed)
@@ -884,6 +897,7 @@ export function ActiveWorkoutSession({ day, autoResume = false }: ActiveWorkoutS
                 <View className="mt-4 gap-2">
                   {currentLog.map((set, setIndex) => {
                     const isSetDone = set.completed;
+                    const previousRep = previousRepsForCurrent[setIndex];
                     return (
                       <View
                         key={`${current.id}-set-${setIndex}`}
@@ -920,14 +934,27 @@ export function ActiveWorkoutSession({ day, autoResume = false }: ActiveWorkoutS
                             />
                           </View>
 
-                          {/* Ripetizioni effettive */}
+                          {/* Ripetizioni effettive: valore della scheda, con la
+                              volta precedente come riferimento a destra. */}
                           <View className="flex-1">
-                            <Text className="mb-1 font-sans text-xs text-muted">Rep</Text>
+                            <View className="mb-1 flex-row items-center justify-between gap-1">
+                              <Text className="font-sans text-xs text-muted">Rep</Text>
+                              {typeof previousRep === "number" && previousRep > 0 ? (
+                                <Text
+                                  numberOfLines={1}
+                                  className="font-sans text-[10px] text-accent"
+                                >
+                                  prec. {previousRep}
+                                </Text>
+                              ) : null}
+                            </View>
                             <TextInput
                               value={set.reps}
                               onChangeText={(text) => updateSet(setIndex, { reps: text })}
                               keyboardType="number-pad"
-                              accessibilityLabel={`Ripetizioni effettive serie ${setIndex + 1}`}
+                              accessibilityLabel={`Ripetizioni effettive serie ${setIndex + 1}${
+                                previousRep ? `, la scorsa volta ${previousRep}` : ""
+                              }`}
                               placeholder={String(current.reps)}
                               placeholderTextColor="#64748B"
                               className="rounded-lg border border-border bg-surface px-3 py-2 text-center font-sans text-foreground"

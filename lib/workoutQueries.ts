@@ -518,8 +518,8 @@ export function useCreateWorkoutSession() {
         completed_at: input.completedAt.toISOString(),
         performed_data: input.performed,
       });
-      // Il carico usato in sessione diventa il nuovo peso della scheda.
-      await applySessionWeights(input.performed);
+      // Carico e ripetizioni svolti diventano i nuovi valori della scheda.
+      await applySessionPrescription(input.performed);
       return session;
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: workoutKeys.all }),
@@ -527,32 +527,41 @@ export function useCreateWorkoutSession() {
 }
 
 /**
- * Sostituisce nella scheda il peso di ciascun esercizio col carico più alto
- * tra le serie completate in sessione (il "peso di lavoro"): è quello che
- * l'utente ha appena dimostrato di gestire, quindi è quello da ripartire.
+ * Allinea la prescrizione della scheda a quello che l'utente ha davvero
+ * svolto: il peso diventa il carico più alto tra le serie completate (il
+ * "peso di lavoro") e le ripetizioni diventano quelle più alte, così la
+ * prossima sessione riparte da un obiettivo già raggiunto.
  *
- * Gli esercizi **sostituiti** in sessione sono esclusi: il loro carico
- * appartiene a un altro movimento e non deve diventare il peso prescritto
- * della riga originale.
+ * Gli esercizi **sostituiti** in sessione sono esclusi: il loro carico e le
+ * loro ripetizioni appartengono a un altro movimento e non devono diventare
+ * la prescrizione della riga originale.
  *
- * È best-effort: se la riga è stata nel frattempo eliminata o riscritta
- * (404/409) la sessione resta salvata e la scheda semplicemente non cambia.
+ * Gli aggiornamenti sono **in serie**: il pool del backend (Render free +
+ * pooler Supabase) sotto carico concorrente può rispondere 500 a una parte
+ * delle richieste, e qui basta una PUT per esercizio. È best-effort: se la
+ * riga è stata nel frattempo eliminata o riscritta (404/409) la sessione
+ * resta salvata e la scheda semplicemente non cambia.
  */
-async function applySessionWeights(
+async function applySessionPrescription(
   performed: CreateWorkoutSessionInput["performed"],
 ): Promise<void> {
-  await Promise.all(
-    performed.map((entry) => {
-      if (entry.replaced) return Promise.resolve();
-      const weights = entry.sets
-        .map((set) => set.weight_kg)
-        .filter((weight): weight is number => typeof weight === "number" && weight > 0);
-      if (weights.length === 0) return Promise.resolve();
-      return api
-        .put(`/exercises/${entry.exercise_id}`, { weight_kg: Math.max(...weights) })
-        .catch(() => undefined);
-    }),
-  );
+  for (const entry of performed) {
+    if (entry.replaced) continue;
+
+    const weights = entry.sets
+      .map((set) => set.weight_kg)
+      .filter((weight): weight is number => typeof weight === "number" && weight > 0);
+    // Le serie completate senza un valore valido restano fuori: `reps` deve
+    // essere almeno 1, altrimenti l'API rifiuta l'intero aggiornamento.
+    const reps = entry.sets.map((set) => set.reps).filter((value) => value > 0);
+
+    const patch: { weight_kg?: number; reps?: number } = {};
+    if (weights.length > 0) patch.weight_kg = Math.max(...weights);
+    if (reps.length > 0) patch.reps = Math.max(...reps);
+    if (Object.keys(patch).length === 0) continue;
+
+    await api.put(`/exercises/${entry.exercise_id}`, patch).catch(() => undefined);
+  }
 }
 
 /* --------------------------- Segnale "fatto" ----------------------------- */
