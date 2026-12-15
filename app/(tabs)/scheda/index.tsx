@@ -9,7 +9,17 @@ import {
   View,
 } from "react-native";
 import { router, useFocusEffect } from "expo-router";
-import { Check, CheckCircle2, Moon, PenLine, Plus, RefreshCw, Timer, X } from "lucide-react-native";
+import {
+  Check,
+  CheckCircle2,
+  FileDown,
+  Moon,
+  PenLine,
+  Plus,
+  RefreshCw,
+  Timer,
+  X,
+} from "lucide-react-native";
 import { Screen } from "@/components/Screen";
 import { Card } from "@/components/home/Card";
 import { useIsStandalone } from "@/lib/useStandalone";
@@ -37,6 +47,7 @@ import { WorkoutHistoryList } from "@/components/scheda/WorkoutHistoryList";
 import { CreateWorkoutModal } from "@/components/scheda/CreateWorkoutModal";
 import { EditWorkoutDayModal } from "@/components/scheda/EditWorkoutDayModal";
 import { useIsWide } from "@/lib/layout";
+import { exportWorkoutPlanPdf } from "@/lib/workoutPdf";
 
 /** Messaggio d'errore leggibile: quello dell'API o una rete assente. */
 function errorMessage(error: unknown): string {
@@ -60,6 +71,8 @@ export default function SchedaScreen() {
   const [modalOpen, setModalOpen] = useState(false);
   const [expandedDayId, setExpandedDayId] = useState<string | null>(null);
   const [showCompleted, setShowCompleted] = useState(false);
+  /** Esportazione PDF in corso (evita doppi tocchi mentre si genera). */
+  const [exportingPdf, setExportingPdf] = useState(false);
   // Sessione sospesa (app chiusa a metà allenamento): banner di ripresa.
   const [suspended, setSuspended] = useState<ActiveWorkoutDraft | null>(null);
 
@@ -112,7 +125,9 @@ export default function SchedaScreen() {
     else void planQuery.refetch();
   }
 
-  const daysOrdered = WEEKDAYS.map((weekday) => days.find((day) => day.dayOfWeek === weekday));
+  const daysOrdered = WEEKDAYS.map(
+    (weekday) => days.find((day) => day.dayOfWeek === weekday) ?? null,
+  );
   const todayId = days.find((day) => day.dayOfWeek === todayKey)?.id ?? null;
   // Se il giorno espanso non esiste più (sostituito dal modal), si apre quello di oggi.
   const resolvedExpanded = days.some((day) => day.id === expandedDayId)
@@ -126,6 +141,30 @@ export default function SchedaScreen() {
   /** Chiude il modal aprendo il giorno appena salvato. */
   function handleModalDone(dayId: string) {
     setExpandedDayId(dayId);
+  }
+
+  /* ------------------------------ Esporta PDF ----------------------------- */
+
+  /**
+   * Scheda completa (lunedì → domenica) in PDF: su iOS/Android si apre il
+   * foglio di condivisione, sul web la stampa del browser da cui scegliere
+   * "Salva come PDF". I giorni assenti restano visibili come riposo.
+   */
+  async function handleExportPdf() {
+    if (!plan || exportingPdf) return;
+    setExportingPdf(true);
+    try {
+      await exportWorkoutPlanPdf({ planName: plan.name, days: daysOrdered });
+    } catch (error) {
+      notify(
+        "Esportazione non riuscita",
+        error instanceof Error && error.message
+          ? error.message
+          : "Non sono riuscito a creare il PDF della scheda.",
+      );
+    } finally {
+      setExportingPdf(false);
+    }
   }
 
   /** Apre il form di modifica sul giorno scelto (matita nella card). */
@@ -419,16 +458,38 @@ export default function SchedaScreen() {
               </View>
             )}
           </View>
-          {isInteractive ? (
-            <Pressable
-              onPress={() => setModalOpen(true)}
-              accessibilityRole="button"
-              accessibilityLabel="Crea scheda"
-              className="h-12 w-12 cursor-pointer items-center justify-center rounded-full bg-primary active:opacity-80"
-            >
-              <Plus size={22} color="#0F172A" strokeWidth={2.5} />
-            </Pressable>
-          ) : null}
+          <View className="flex-row items-center gap-2">
+            {/* Export disponibile anche in sola lettura (browser): genera il
+                PDF dell'intera scheda. */}
+            {plan && !isLoading && !isError ? (
+              <Pressable
+                onPress={() => void handleExportPdf()}
+                disabled={exportingPdf}
+                accessibilityRole="button"
+                accessibilityLabel="Esporta la scheda in PDF"
+                accessibilityHint="Apre la condivisione del PDF su app, oppure la stampa del browser sul web"
+                className={`h-12 w-12 items-center justify-center rounded-full border border-border bg-surface ${
+                  exportingPdf ? "opacity-60" : "cursor-pointer active:opacity-80"
+                }`}
+              >
+                {exportingPdf ? (
+                  <ActivityIndicator size="small" color="#F97316" />
+                ) : (
+                  <FileDown size={20} color="#F97316" strokeWidth={2.2} />
+                )}
+              </Pressable>
+            ) : null}
+            {isInteractive ? (
+              <Pressable
+                onPress={() => setModalOpen(true)}
+                accessibilityRole="button"
+                accessibilityLabel="Crea scheda"
+                className="h-12 w-12 cursor-pointer items-center justify-center rounded-full bg-primary active:opacity-80"
+              >
+                <Plus size={22} color="#0F172A" strokeWidth={2.5} />
+              </Pressable>
+            ) : null}
+          </View>
         </View>
 
         {/* Conferma allenamento completato */}
