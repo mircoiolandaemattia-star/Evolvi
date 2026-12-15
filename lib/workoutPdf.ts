@@ -1,6 +1,6 @@
 import { Platform } from "react-native";
 import type { DayOfWeek, WorkoutDay } from "@/types";
-import { getDayLabel, WEEKDAYS } from "./mock-data";
+import { getDayLabel, MOCK_EXERCISE_LIBRARY, WEEKDAYS } from "./mock-data";
 
 /**
  * Esportazione della scheda in PDF.
@@ -48,8 +48,40 @@ function escapeHtml(value: string): string {
   });
 }
 
-function formatWeight(weightKg: number): string {
-  return weightKg > 0 ? `${weightKg} kg` : "Corpo libero";
+/**
+ * Nomi che indicano un esercizio davvero a corpo libero anche quando non
+ * arrivano dalla libreria interna (es. esercizi generati o importati):
+ * dip, trazioni, flessioni, plank… Un carico lasciato vuoto su "Panca
+ * piana" non deve invece diventare "Corpo libero".
+ */
+const BODYWEIGHT_NAME_PATTERN =
+  /\b(flessioni|push[- ]?ups?|dips?|trazioni|pull[- ]?ups?|chin[- ]?ups?|plank|crunch(es)?|sit[- ]?ups?|burpees?|muscle[- ]?ups?|hollow|superman)\b/i;
+
+/**
+ * Vero solo per gli esercizi che si svolgono senza carico esterno. La
+ * libreria interna li marca "corpo-libero" con peso 0; per i nomi fuori
+ * libreria si usa un elenco di parole chiave. Un esercizio con carico
+ * esterno impostato resta sempre "kg", anche se il nome somiglia.
+ */
+function isBodyweightExercise(name: string, weightKg: number): boolean {
+  if (weightKg > 0) return false;
+  const normalized = name.trim().toLowerCase();
+  const template = MOCK_EXERCISE_LIBRARY.find(
+    (item) => item.name.toLowerCase() === normalized,
+  );
+  if (template) {
+    return template.equipment.includes("corpo-libero") && template.weightKg <= 0;
+  }
+  return BODYWEIGHT_NAME_PATTERN.test(name);
+}
+
+/**
+ * Carico da stampare: vuoto quando non è indicato nulla, "Corpo libero"
+ * solo per gli esercizi che davvero non hanno carico esterno.
+ */
+function formatWeight(name: string, weightKg: number): string {
+  if (weightKg > 0) return `${weightKg} kg`;
+  return isBodyweightExercise(name, weightKg) ? "Corpo libero" : "";
 }
 
 function formatRest(restSeconds?: number | null): string {
@@ -72,7 +104,7 @@ function renderExerciseRows(day: WorkoutDay): string {
           </td>
           <td class="num">${exercise.sets}</td>
           <td class="num">${exercise.reps}</td>
-          <td class="num">${escapeHtml(formatWeight(exercise.weightKg))}</td>
+          <td class="num">${escapeHtml(formatWeight(exercise.name, exercise.weightKg))}</td>
           <td class="num">${escapeHtml(formatRest(exercise.restSeconds))}</td>
         </tr>`;
     })
