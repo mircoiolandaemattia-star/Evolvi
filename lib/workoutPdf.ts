@@ -111,6 +111,9 @@ function renderDay(day: WorkoutDay | null, weekday: DayOfWeek): string {
   const muscles = day.muscleGroups
     .map((group) => `<span class="chip">${escapeHtml(group)}</span>`)
     .join("");
+  const exerciseCount = `${day.exercises.length} ${
+    day.exercises.length === 1 ? "esercizio" : "esercizi"
+  }`;
 
   return `
     <section class="day">
@@ -120,7 +123,7 @@ function renderDay(day: WorkoutDay | null, weekday: DayOfWeek): string {
           <h2>${escapeHtml(day.name)}</h2>
           ${muscles ? `<div class="chips">${muscles}</div>` : ""}
         </div>
-        <span class="badge">${day.exercises.length} esercizi</span>
+        <span class="badge">${exerciseCount}</span>
       </div>
       <table>
         <thead>
@@ -149,6 +152,8 @@ export function buildWorkoutPlanHtml({
     (sum, { day }) => sum + (day && !day.isRestDay ? day.exercises.length : 0),
     0,
   );
+  const daysLabel = `${trainingDays} ${trainingDays === 1 ? "giorno" : "giorni"} di allenamento`;
+  const exercisesLabel = `${totalExercises} ${totalExercises === 1 ? "esercizio" : "esercizi"}`;
   const title = `Scheda - ${planName}`;
 
   return `<!DOCTYPE html>
@@ -190,6 +195,7 @@ export function buildWorkoutPlanHtml({
       font-size: 24px;
       line-height: 1.12;
       letter-spacing: -0.02em;
+      overflow-wrap: anywhere;
     }
     .meta { margin-top: 5px; color: #64748b; font-size: 10px; }
     .stamp { color: #64748b; font-size: 9.5px; text-align: right; white-space: nowrap; }
@@ -202,6 +208,7 @@ export function buildWorkoutPlanHtml({
       break-inside: avoid;
     }
     .day.empty { border-style: dashed; background: #f8fafc; }
+    .day.empty .day-head { margin-bottom: 0; }
     .day-head {
       display: flex;
       align-items: flex-start;
@@ -254,8 +261,15 @@ export function buildWorkoutPlanHtml({
     }
     tr:first-child td { border-top: 0; }
     .num { text-align: center; font-variant-numeric: tabular-nums; white-space: nowrap; }
-    .exercise-name { display: block; font-weight: 600; }
-    .note { display: block; margin-top: 1px; color: #64748b; font-size: 9px; white-space: pre-line; }
+    .exercise-name { display: block; font-weight: 600; overflow-wrap: anywhere; }
+    .note {
+      display: block;
+      margin-top: 1px;
+      color: #64748b;
+      font-size: 9px;
+      white-space: pre-line;
+      overflow-wrap: anywhere;
+    }
     .foot {
       display: flex;
       justify-content: space-between;
@@ -276,7 +290,7 @@ export function buildWorkoutPlanHtml({
     <div>
       <div class="brand">Evolvi</div>
       <h1>${escapeHtml(planName)}</h1>
-      <div class="meta">${trainingDays} giorni di allenamento · ${totalExercises} esercizi</div>
+      <div class="meta">${daysLabel} · ${exercisesLabel}</div>
     </div>
     <div class="stamp">
       <strong>Scheda settimanale</strong>
@@ -346,7 +360,14 @@ export async function exportWorkoutPlanPdf(input: WorkoutPlanPdfInput): Promise<
     import("expo-sharing"),
   ]);
 
-  const { uri } = await Print.printToFileAsync({ html, base64: false });
+  // A4 a 72 PPI (595 × 842 pt): il default di expo-print è il formato US
+  // Letter, sbagliato per la stampa in Europa.
+  const { uri } = await Print.printToFileAsync({
+    html,
+    width: 595,
+    height: 842,
+    base64: false,
+  });
 
   // Nome file parlante nella cache, così il foglio di condivisione mostra
   // "scheda-....pdf" invece del nome temporaneo generato da expo-print.
