@@ -98,6 +98,7 @@ export function SettingsCard({
         <Switch
           value={updateReps}
           onValueChange={onUpdateRepsChange}
+          accessibilityLabel="Aggiorna reps nella scheda"
           trackColor={{ true: "#F97316" }}
           thumbColor="#fff"
         />
