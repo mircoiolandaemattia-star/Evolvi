@@ -11,10 +11,14 @@ type Props = {
   /** Preferenza "riduci movimento" salvata sul dispositivo. */
   reduceMotion: boolean;
   onReduceMotionChange: (value: boolean) => void;
+  /** Preferenza "aggiorna reps nella scheda" salvata sul dispositivo. */
+  updateReps: boolean;
+  onUpdateRepsChange: (value: boolean) => void;
 };
 
 /**
- * Impostazioni dell'app: notifiche e riduci movimento.
+ * Impostazioni dell'app: notifiche, riduci movimento e aggiornamento delle
+ * ripetizioni nella scheda.
  *
  * Conteneva anche l'interruttore della modalità scura, ma era finto: il
  * design system è dark-only (`Appearance.setColorScheme("dark")` in _layout),
@@ -33,6 +37,8 @@ export function SettingsCard({
   onChange,
   reduceMotion,
   onReduceMotionChange,
+  updateReps,
+  onUpdateRepsChange,
 }: Props) {
   const isWeb = Platform.OS === "web";
   const disabled = readOnly || isWeb;
@@ -76,6 +82,22 @@ export function SettingsCard({
         <Switch
           value={reduceMotion}
           onValueChange={onReduceMotionChange}
+          trackColor={{ true: "#F97316" }}
+          thumbColor="#fff"
+        />
+      </View>
+
+      <View className="flex-row items-center justify-between gap-3 rounded-xl border border-border bg-background/40 px-4 py-3">
+        <View className="flex-1 gap-0.5">
+          <Text className="font-sans text-sm text-foreground">Aggiorna reps nella scheda</Text>
+          <Text className="font-sans text-xs leading-4 text-muted">
+            A fine allenamento sostituisce le ripetizioni della scheda con quelle svolte. Se
+            disattivato, la scheda resta com’è e in allenamento vedi “prec. N”.
+          </Text>
+        </View>
+        <Switch
+          value={updateReps}
+          onValueChange={onUpdateRepsChange}
           trackColor={{ true: "#F97316" }}
           thumbColor="#fff"
         />

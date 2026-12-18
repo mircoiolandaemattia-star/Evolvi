@@ -16,6 +16,7 @@ import { AppErrorBoundary } from "@/components/AppErrorBoundary";
 import { isProfileMissing, useProfile } from "@/lib/profileQueries";
 import { configureNotifications } from "@/lib/notifications";
 import { loadReduceMotion } from "@/lib/motionSettings";
+import { loadUpdateRepsInPlan } from "@/lib/workoutSettings";
 // Diagnostica degli errori fatali: deve essere valutata prima di qualunque
 // schermata. Sta qui (e non in index.js) perché nell'entry rompeva gli ID
 // dei moduli delle rotte async su web.
@@ -61,6 +62,7 @@ export default function RootLayout() {
   useEffect(() => {
     void configureNotifications();
     void loadReduceMotion();
+    void loadUpdateRepsInPlan();
   }, []);
 
   return (

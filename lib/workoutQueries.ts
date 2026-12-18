@@ -10,6 +10,7 @@ import type {
 } from "@/types";
 import { api } from "./api";
 import { MOCK_EXERCISE_LIBRARY, WEEKDAYS } from "./mock-data";
+import { getUpdateRepsInPlan } from "./workoutSettings";
 
 /**
  * Righe dell'API per la scheda (snake_case, come il DB) e conversione
@@ -518,8 +519,9 @@ export function useCreateWorkoutSession() {
         completed_at: input.completedAt.toISOString(),
         performed_data: input.performed,
       });
-      // Il carico usato in sessione diventa il nuovo peso della scheda.
-      await applySessionWeights(input.performed);
+      // Il carico usato in sessione diventa sempre il nuovo peso della scheda;
+      // le ripetizioni si aggiornano solo se la preferenza lo consente.
+      await applySessionUpdates(input.performed);
       return session;
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: workoutKeys.all }),
@@ -527,16 +529,15 @@ export function useCreateWorkoutSession() {
 }
 
 /**
- * Sostituisce nella scheda il peso di ciascun esercizio col carico più alto
- * tra le serie completate in sessione (il "peso di lavoro"): è quello che
- * l'utente ha appena dimostrato di gestire, quindi è quello da ripartire.
+ * Riallinea la scheda a quello che l'utente ha davvero svolto: il peso
+ * diventa sempre il carico più alto tra le serie completate (il "peso di
+ * lavoro"). Le ripetizioni diventano quelle più alte **solo** se la
+ * preferenza "aggiorna reps nella scheda" è attiva; altrimenti restano
+ * quelle prescritte e la sessione mostra a parte la volta precedente.
  *
- * Le ripetizioni **non** vengono toccate: restano quelle prescritte dalla
- * scheda, mentre la sessione mostra a parte quelle della volta precedente.
- *
- * Gli esercizi **sostituiti** in sessione sono esclusi: il loro carico
- * appartiene a un altro movimento e non deve diventare il peso prescritto
- * della riga originale.
+ * Gli esercizi **sostituiti** in sessione sono esclusi: il loro carico e le
+ * loro ripetizioni appartengono a un altro movimento e non devono diventare
+ * la prescrizione della riga originale.
  *
  * Gli aggiornamenti sono **in serie**: il pool del backend (Render free +
  * pooler Supabase) sotto carico concorrente può rispondere 500 a una parte
@@ -544,20 +545,30 @@ export function useCreateWorkoutSession() {
  * riga è stata nel frattempo eliminata o riscritta (404/409) la sessione
  * resta salvata e la scheda semplicemente non cambia.
  */
-async function applySessionWeights(
+async function applySessionUpdates(
   performed: CreateWorkoutSessionInput["performed"],
 ): Promise<void> {
+  const updateReps = getUpdateRepsInPlan();
+
   for (const entry of performed) {
     if (entry.replaced) continue;
+
+    const patch: { weight_kg?: number; reps?: number } = {};
 
     const weights = entry.sets
       .map((set) => set.weight_kg)
       .filter((weight): weight is number => typeof weight === "number" && weight > 0);
-    if (weights.length === 0) continue;
+    if (weights.length > 0) patch.weight_kg = Math.max(...weights);
 
-    await api
-      .put(`/exercises/${entry.exercise_id}`, { weight_kg: Math.max(...weights) })
-      .catch(() => undefined);
+    if (updateReps) {
+      // Le serie completate senza un valore valido restano fuori: `reps` deve
+      // essere almeno 1, altrimenti l'API rifiuta l'intero aggiornamento.
+      const reps = entry.sets.map((set) => set.reps).filter((value) => value > 0);
+      if (reps.length > 0) patch.reps = Math.max(...reps);
+    }
+
+    if (Object.keys(patch).length === 0) continue;
+    await api.put(`/exercises/${entry.exercise_id}`, patch).catch(() => undefined);
   }
 }
 

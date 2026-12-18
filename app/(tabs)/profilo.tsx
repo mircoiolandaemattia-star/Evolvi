@@ -22,6 +22,7 @@ import { GOAL_TO_API, ACTIVITY_TO_API, goalFromApi, activityFromApi, type Create
 import { isApiError } from "@/lib/api";
 import { confirmAction, notify } from "@/lib/feedback";
 import { setReduceMotion, useReduceMotionSetting } from "@/lib/motionSettings";
+import { setUpdateRepsInPlan, useUpdateRepsInPlan } from "@/lib/workoutSettings";
 import {
   getNotificationPermission,
   loadNotificationsEnabled,
@@ -68,6 +69,9 @@ export default function ProfiloScreen() {
   // Riduci movimento: preferenza in-app (lib/motionSettings), disattiva
   // le micro-animazioni dell'intera app.
   const reduceMotion = useReduceMotionSetting();
+  // Aggiorna reps nella scheda: preferenza in-app (lib/workoutSettings),
+  // decide se il salvataggio della sessione tocca anche le ripetizioni.
+  const updateReps = useUpdateRepsInPlan();
 
   // Notifiche: preferenza del dispositivo + permesso di sistema. Finchè non
   // sono letti non si tocca nulla di programmato, altrimenti un riavvio
@@ -342,6 +346,8 @@ export default function ProfiloScreen() {
           onChange={handleNotifToggle}
           reduceMotion={reduceMotion}
           onReduceMotionChange={(value) => void setReduceMotion(value)}
+          updateReps={updateReps}
+          onUpdateRepsChange={(value) => void setUpdateRepsInPlan(value)}
         />
       </Reveal>
       <Reveal delay={260}>
