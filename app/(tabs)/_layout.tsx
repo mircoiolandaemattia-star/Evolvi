@@ -191,31 +191,31 @@ function NativeTabsLayout() {
       // bianco dietro la tab bar Liquid Glass.
       unstable_nativeProps={{ nativeContainerStyle: NATIVE_TABS_BG }}
     >
-      <NativeTabs.Trigger name="home" contentStyle={NATIVE_TABS_BG}>
+      <NativeTabs.Trigger name="home" contentStyle={NATIVE_TABS_BG} disableAutomaticContentInsets>
         <NativeTabs.Trigger.Icon
           sf={{ default: "house", selected: "house.fill" }}
         />
         <NativeTabs.Trigger.Label>Home</NativeTabs.Trigger.Label>
       </NativeTabs.Trigger>
 
-      <NativeTabs.Trigger name="scheda" contentStyle={NATIVE_TABS_BG}>
+      <NativeTabs.Trigger name="scheda" contentStyle={NATIVE_TABS_BG} disableAutomaticContentInsets>
         <NativeTabs.Trigger.Icon
           sf={{ default: "dumbbell", selected: "dumbbell.fill" }}
         />
         <NativeTabs.Trigger.Label>Scheda</NativeTabs.Trigger.Label>
       </NativeTabs.Trigger>
 
-      <NativeTabs.Trigger name="dieta" contentStyle={NATIVE_TABS_BG}>
+      <NativeTabs.Trigger name="dieta" contentStyle={NATIVE_TABS_BG} disableAutomaticContentInsets>
         <NativeTabs.Trigger.Icon sf="fork.knife" />
         <NativeTabs.Trigger.Label>Dieta</NativeTabs.Trigger.Label>
       </NativeTabs.Trigger>
 
-      <NativeTabs.Trigger name="progressi" contentStyle={NATIVE_TABS_BG}>
+      <NativeTabs.Trigger name="progressi" contentStyle={NATIVE_TABS_BG} disableAutomaticContentInsets>
         <NativeTabs.Trigger.Icon sf="chart.line.uptrend.xyaxis" />
         <NativeTabs.Trigger.Label>Progressi</NativeTabs.Trigger.Label>
       </NativeTabs.Trigger>
 
-      <NativeTabs.Trigger name="profilo" contentStyle={NATIVE_TABS_BG}>
+      <NativeTabs.Trigger name="profilo" contentStyle={NATIVE_TABS_BG} disableAutomaticContentInsets>
         <NativeTabs.Trigger.Icon
           sf={{ default: "person", selected: "person.fill" }}
         />
