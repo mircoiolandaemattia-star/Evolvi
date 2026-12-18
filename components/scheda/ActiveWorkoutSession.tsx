@@ -610,8 +610,8 @@ export function ActiveWorkoutSession({
         // Il nome viaggia con la sessione: lo storico resta leggibile anche
         // se la scheda viene rigenerata (gli id degli esercizi cambiano).
         name: exercise.name,
-        // Sostituito in sessione: carico e reps non devono diventare la
-        // prescrizione della riga originale (vedi applySessionPrescription).
+        // Sostituito in sessione: il carico non deve diventare il peso della
+        // riga originale (vedi applySessionWeights).
         ...(exercise.replaced ? { replaced: true } : {}),
         sets: (logs[exerciseIndex] ?? [])
           .filter((set) => set.completed)
