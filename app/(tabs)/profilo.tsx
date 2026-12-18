@@ -16,7 +16,7 @@ import { AddReminderModal } from "@/components/profilo/AddReminderModal";
 import { SubscriptionCard, type SubscriptionState } from "@/components/profilo/SubscriptionCard";
 import { useAuth } from "@/lib/auth";
 import { useIsStandalone } from "@/lib/useStandalone";
-import { useIsWide } from "@/lib/layout";
+import { useIsWide, useTabScrollBottomPadding } from "@/lib/layout";
 import { type ActivityLevel, type Goal } from "@/lib/calorieCalculator";
 import { GOAL_TO_API, ACTIVITY_TO_API, goalFromApi, activityFromApi, type CreateProfileInput } from "@/lib/profileQueries";
 import { isApiError } from "@/lib/api";
@@ -58,6 +58,7 @@ export default function ProfiloScreen() {
   const router = useRouter();
   const queryClient = useQueryClient();
   const isWide = useIsWide();
+  const tabScrollBottomPadding = useTabScrollBottomPadding();
   const isReadOnly = Platform.OS === "web" && !isStandalone;
 
   const [showAddReminder, setShowAddReminder] = useState(false);
@@ -392,9 +393,10 @@ export default function ProfiloScreen() {
     <Screen>
       <ScrollView
         className="flex-1"
-        contentContainerClassName={`w-full gap-6 py-6 ${
+        contentContainerClassName={`w-full gap-6 pt-6 ${
           isWide ? "mx-auto max-w-5xl px-6" : "px-4"
         }`}
+        contentContainerStyle={{ paddingBottom: tabScrollBottomPadding }}
         keyboardShouldPersistTaps="handled"
         automaticallyAdjustKeyboardInsets
       >
