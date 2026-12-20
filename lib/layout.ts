@@ -1,5 +1,4 @@
-import { Platform, useWindowDimensions } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useWindowDimensions } from "react-native";
 
 /**
  * Larghezza minima (px) per passare al layout "wide": sotto è la colonna
@@ -16,24 +15,6 @@ export const WIDE_BREAKPOINT = 768;
  * (es. la sessione di allenamento attivo).
  */
 export const TAB_BAR_HEIGHT = 54;
-
-/**
- * Padding inferiore per lo scroll delle schermate dentro le tab.
- *
- * Su iOS le NativeTabs usano la barra nativa (Liquid Glass), traslucida:
- * la scena continua sotto la barra e senza riserva l'ultimo elemento —
- * spesso un pulsante in fondo a Dieta, Progressi o Profilo — finisce
- * coperto. Riserviamo altezza barra + safe area + 8px di respiro; gli
- * trigger hanno `disableAutomaticContentInsets` per evitare che iOS aggiunga
- * un ulteriore inset (spazio doppio). Su Android/web la scena termina gia'
- * sopra la tab bar: resta solo il padding base `pt-6` (24px).
- */
-export function useTabScrollBottomPadding(base = 24): number {
-  const insets = useSafeAreaInsets();
-  return Platform.OS === "ios"
-    ? TAB_BAR_HEIGHT + Math.max(insets.bottom, 0) + 8
-    : base;
-}
 
 /**
  * Classi per il contenuto di una schermata "a piena pagina" (es. la

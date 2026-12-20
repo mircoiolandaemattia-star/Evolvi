@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { ScrollView, Text, View } from "react-native";
 import { Screen } from "@/components/Screen";
-import { useIsWide, useTabScrollBottomPadding } from "@/lib/layout";
+import { useIsWide } from "@/lib/layout";
 import { PWAInstallBanner } from "@/components/PWAInstallBanner";
 import { ReleaseUpdateBanner } from "@/components/ReleaseUpdateBanner";
 import { useAuth } from "@/lib/auth";
@@ -93,7 +93,6 @@ function computeQuickStats(
 export default function HomeScreen() {
   const { user } = useAuth();
   const isWide = useIsWide();
-  const tabScrollBottomPadding = useTabScrollBottomPadding();
 
   const today = useMemo(() => dateToString(new Date()), []);
 
@@ -179,10 +178,9 @@ export default function HomeScreen() {
     <Screen>
       <ScrollView
         className="flex-1"
-        contentContainerClassName={`w-full gap-6 pt-6 ${
+        contentContainerClassName={`w-full gap-6 py-6 ${
           isWide ? "mx-auto max-w-5xl px-6" : "px-4"
         }`}
-        contentContainerStyle={{ paddingBottom: tabScrollBottomPadding }}
       >
         {/* Header — fix Android: safe-area via Screen + wrapping + capitalizzazione nome */}
         <View className="w-full gap-1">

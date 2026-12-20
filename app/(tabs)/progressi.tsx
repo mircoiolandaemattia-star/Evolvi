@@ -12,7 +12,7 @@ import * as ImagePicker from "expo-image-picker";
 import { RefreshCw } from "lucide-react-native";
 import { Screen } from "@/components/Screen";
 import { Card } from "@/components/home/Card";
-import { useIsWide, useTabScrollBottomPadding } from "@/lib/layout";
+import { useIsWide } from "@/lib/layout";
 import { useIsStandalone } from "@/lib/useStandalone";
 import { isApiError } from "@/lib/api";
 import { useProfile } from "@/lib/profileQueries";
@@ -55,7 +55,6 @@ function errorMessage(error: unknown): string {
 export default function ProgressiScreen() {
   const isStandalone = useIsStandalone();
   const isWide = useIsWide();
-  const tabScrollBottomPadding = useTabScrollBottomPadding();
   const isReadOnly = Platform.OS === "web" && !isStandalone;
 
   const [period, setPeriod] = useState<Period>("all");
@@ -322,10 +321,9 @@ export default function ProgressiScreen() {
     <Screen>
       <ScrollView
         className="flex-1"
-        contentContainerClassName={`w-full gap-6 pt-6 ${
+        contentContainerClassName={`w-full gap-6 py-6 ${
           isWide ? "mx-auto max-w-5xl px-6" : "px-4"
         }`}
-        contentContainerStyle={{ paddingBottom: tabScrollBottomPadding }}
       >
         {/* Header */}
         <View className="gap-4">

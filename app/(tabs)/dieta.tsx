@@ -32,7 +32,7 @@ import {
   useUpdateFoodItem,
 } from "@/lib/dietQueries";
 import type { DietFoodDraft } from "@/types";
-import { useIsWide, useTabScrollBottomPadding } from "@/lib/layout";
+import { useIsWide } from "@/lib/layout";
 
 /** Messaggio d'errore leggibile: quello dell'API o una rete assente. */
 function errorMessage(error: unknown): string {
@@ -49,7 +49,6 @@ function errorMessage(error: unknown): string {
 export default function DietaScreen() {
   const isStandalone = useIsStandalone();
   const isWide = useIsWide();
-  const tabScrollBottomPadding = useTabScrollBottomPadding();
   const isReadOnly = Platform.OS === "web" && !isStandalone;
 
   const [selectedDate, setSelectedDate] = useState(() => new Date());
@@ -380,10 +379,9 @@ export default function DietaScreen() {
     <Screen>
       <ScrollView
         className="flex-1"
-        contentContainerClassName={`w-full gap-6 pt-6 ${
+        contentContainerClassName={`w-full gap-6 py-6 ${
           isWide ? "mx-auto max-w-5xl px-6" : "px-4"
         }`}
-        contentContainerStyle={{ paddingBottom: tabScrollBottomPadding }}
         keyboardShouldPersistTaps="handled"
         automaticallyAdjustKeyboardInsets
       >
