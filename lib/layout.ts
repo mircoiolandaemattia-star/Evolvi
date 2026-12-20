@@ -1,4 +1,5 @@
-import { useWindowDimensions } from "react-native";
+import { Platform, useWindowDimensions } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 /**
  * Larghezza minima (px) per passare al layout "wide": sotto è la colonna
@@ -15,6 +16,24 @@ export const WIDE_BREAKPOINT = 768;
  * (es. la sessione di allenamento attivo).
  */
 export const TAB_BAR_HEIGHT = 54;
+
+/**
+ * Padding inferiore per lo scroll delle schermate dentro le tab.
+ *
+ * Su iOS le NativeTabs usano la barra nativa traslucida: la scena continua
+ * sotto la barra, quindi senza riserva l'ultimo elemento viene coperto.
+ * `useSafeAreaInsets().bottom` nella schermata tab include gia' la barra
+ * (e la home indicator): sommarla a `TAB_BAR_HEIGHT` falsava lo spazio
+ * (barra contata due volte). Usiamo quindi il massimo tra i due piu' 8px
+ * di respiro; gli inset automatici sono disattivati sui trigger per non
+ * sommare un secondo inset. Android/web restano sul padding base.
+ */
+export function useTabScrollBottomPadding(base = 24): number {
+  const insets = useSafeAreaInsets();
+  return Platform.OS === "ios"
+    ? Math.max(insets.bottom, TAB_BAR_HEIGHT) + 8
+    : base;
+}
 
 /**
  * Classi per il contenuto di una schermata "a piena pagina" (es. la
