@@ -23,15 +23,15 @@ export const TAB_BAR_HEIGHT = 54;
  * Su iOS le NativeTabs usano la barra nativa (Liquid Glass), traslucida:
  * la scena continua sotto la barra e senza riserva l'ultimo elemento —
  * spesso un pulsante in fondo a Dieta, Progressi o Profilo — finisce
- * coperto. Sommiamo altezza barra, safe area e il padding base `pt-6`;
- * gli trigger hanno `disableAutomaticContentInsets` per evitare che iOS
- * aggiunga un ulteriore inset (double padding). Su Android/web la scena
- * termina gia' sopra la tab bar: resta solo `base`.
+ * coperto. Riserviamo altezza barra + safe area + 8px di respiro; gli
+ * trigger hanno `disableAutomaticContentInsets` per evitare che iOS aggiunga
+ * un ulteriore inset (spazio doppio). Su Android/web la scena termina gia'
+ * sopra la tab bar: resta solo il padding base `pt-6` (24px).
  */
 export function useTabScrollBottomPadding(base = 24): number {
   const insets = useSafeAreaInsets();
   return Platform.OS === "ios"
-    ? base + TAB_BAR_HEIGHT + Math.max(insets.bottom, 0)
+    ? TAB_BAR_HEIGHT + Math.max(insets.bottom, 0) + 8
     : base;
 }
 
